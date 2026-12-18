@@ -1,0 +1,55 @@
+name: Crypto Volume Spike Bot
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scan-volume:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Volume Spike scan
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          COINGLASS_API_KEY: ${{ secrets.COINGLASS_API_KEY }}
+          MIN_MARKET_CAP_USD: ${{ vars.MIN_MARKET_CAP_USD || '100000000' }}
+          MIN_OPEN_INTEREST_USD: ${{ vars.MIN_OPEN_INTEREST_USD || '80000000' }}
+          BINANCE_MARKET_TYPE: ${{ vars.BINANCE_MARKET_TYPE || 'spot' }}
+          TIMEFRAME: ${{ vars.TIMEFRAME || '5m' }}
+          VOLUME_MULTIPLIER: ${{ vars.VOLUME_MULTIPLIER || '3.0' }}
+          MIN_CANDLE_VOLUME_USDT: ${{ vars.MIN_CANDLE_VOLUME_USDT || '500000' }}
+          COOLDOWN_MINUTES: ${{ vars.COOLDOWN_MINUTES || '60' }}
+        run: |
+          python bot.py --once
+
+      - name: Save state.json if updated
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain state.json)" ]; then
+            git add state.json
+            git commit -m "chore: update state.json [skip ci]"
+            git push
+          else
+            echo "No changes in state.json"
+          fi
