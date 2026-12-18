@@ -23,8 +23,10 @@ COINGECKO_MARKETS_URL = "https://api.coingecko.com/api/v3/coins/markets"
 COINGLASS_OI_EXCHANGE_LIST_URL = (
     "https://open-api-v4.coinglass.com/api/futures/openInterest/exchange-list"
 )
-BINANCE_SPOT_BASE = "https://api.binance.com"
+BINANCE_SPOT_BASE = "https://data-api.binance.vision"
+BINANCE_SPOT_FALLBACK = "https://api.binance.com"
 BINANCE_FUTURES_BASE = "https://fapi.binance.com"
+OKX_OI_URL = "https://www.okx.com/api/v5/public/open-interest"
 
 STABLECOIN_SYMBOLS = {
     "USDT",
@@ -271,10 +273,16 @@ def fetch_binance_usdt_pairs(
     """Fetch active USDT trading pairs from Binance Spot or Futures."""
     if market_type == "futures":
         url = f"{BINANCE_FUTURES_BASE}/fapi/v1/exchangeInfo"
+        info = request_json_with_retry(session, url, timeout=20)
     else:
-        url = f"{BINANCE_SPOT_BASE}/api/v3/exchangeInfo"
-
-    info = request_json_with_retry(session, url, timeout=20)
+        try:
+            info = request_json_with_retry(
+                session, f"{BINANCE_SPOT_BASE}/api/v3/exchangeInfo", timeout=20
+            )
+        except requests.RequestException:
+            info = request_json_with_retry(
+                session, f"{BINANCE_SPOT_FALLBACK}/api/v3/exchangeInfo", timeout=20
+            )
     pairs: list[dict[str, str]] = []
 
     for sym_info in info.get("symbols", []):
@@ -455,7 +463,7 @@ def fetch_open_interest_binance(
     for fut_symbol, price_scale in candidates:
         try:
             resp = session.get(url, params={"symbol": fut_symbol}, timeout=10)
-            if resp.status_code == 400:
+            if resp.status_code in (400, 451):
                 continue
             if resp.status_code in (429, 418):
                 time.sleep(float(resp.headers.get("Retry-After", 3)))
@@ -473,11 +481,32 @@ def fetch_open_interest_binance(
         except requests.RequestException:
             continue
 
+    # Fallback to OKX Public Perpetual OI (works globally, including GitHub Actions US IPs)
+    clean_base = base_asset[4:] if base_asset.startswith("1000") else base_asset
+    try:
+        resp = session.get(
+            OKX_OI_URL,
+            params={"instType": "SWAP", "instId": f"{clean_base}-USDT-SWAP"},
+            timeout=10,
+        )
+        if resp.status_code == 200:
+            rows = resp.json().get("data", [])
+            if rows:
+                oi_usd = float(rows[0].get("oiUsd", 0) or 0)
+                return {
+                    "open_interest_usd": oi_usd,
+                    "change_1h": None,
+                    "change_24h": None,
+                    "source": "OKX Futures",
+                }
+    except requests.RequestException:
+        pass
+
     return {
         "open_interest_usd": 0.0,
         "change_1h": None,
         "change_24h": None,
-        "source": "Binance Futures (N/A)",
+        "source": "Futures OI (N/A)",
     }
 
 
