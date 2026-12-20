@@ -3,152 +3,147 @@
     "HYPEUSDT": 1797601275.1199234
   },
   "market_cap_cache": {
-    "updated_at": 1797719280.3424802,
+    "updated_at": 1797750630.3915353,
     "coins": {
       "BTC": {
         "id": "bitcoin",
         "name": "Bitcoin",
-        "market_cap": 948407041261.0
+        "market_cap": 934172342837.0
       },
       "ETH": {
         "id": "ethereum",
         "name": "Ethereum",
-        "market_cap": 190690748319.0
+        "market_cap": 188730701952.0
       },
       "BNB": {
         "id": "binancecoin",
         "name": "BNB",
-        "market_cap": 59788889916.0
+        "market_cap": 59195491573.0
       },
       "XRP": {
         "id": "ripple",
         "name": "XRP",
-        "market_cap": 50615133683.0
+        "market_cap": 49769391051.0
       },
       "SOL": {
         "id": "solana",
         "name": "Solana",
-        "market_cap": 35826800632.0
+        "market_cap": 35405388649.0
       },
       "FIGR_HELOC": {
         "id": "figure-heloc",
         "name": "Figure Heloc",
-        "market_cap": 30385808510.0
+        "market_cap": 30386997043.0
       },
       "TRX": {
         "id": "tron",
         "name": "TRON",
-        "market_cap": 26923760785.0
+        "market_cap": 26850978086.0
       },
       "HYPE": {
         "id": "hyperliquid",
         "name": "Hyperliquid",
-        "market_cap": 15629019736.0
+        "market_cap": 15554974572.0
       },
       "ZEC": {
         "id": "zcash",
         "name": "Zcash",
-        "market_cap": 11693251549.0
+        "market_cap": 11397909872.0
       },
       "LEO": {
         "id": "leo-token",
         "name": "LEO Token",
-        "market_cap": 8185339920.0
+        "market_cap": 8172804310.0
       },
       "DOGE": {
         "id": "dogecoin",
         "name": "Dogecoin",
-        "market_cap": 7886984448.0
+        "market_cap": 7785609812.0
       },
       "XMR": {
         "id": "monero",
         "name": "Monero",
-        "market_cap": 7184999998.0
+        "market_cap": 7046159718.0
       },
       "LINK": {
         "id": "chainlink",
         "name": "Chainlink",
-        "market_cap": 6144362923.0
+        "market_cap": 6113439074.0
       },
       "WBT": {
         "id": "whitebit",
         "name": "WhiteBIT Coin",
-        "market_cap": 5844786878.0
+        "market_cap": 5763477858.0
       },
       "ADA": {
         "id": "cardano",
         "name": "Cardano",
-        "market_cap": 5039822939.0
+        "market_cap": 4943727644.0
       },
       "XLM": {
         "id": "stellar",
         "name": "Stellar",
-        "market_cap": 4308946091.0
+        "market_cap": 4198473425.0
       },
       "BCH": {
         "id": "bitcoin-cash",
         "name": "Bitcoin Cash",
-        "market_cap": 3709418364.0
+        "market_cap": 3672464329.0
       },
       "LTC": {
         "id": "litecoin",
         "name": "Litecoin",
-        "market_cap": 3440370871.0
+        "market_cap": 3327209151.0
       },
       "NEAR": {
         "id": "near",
         "name": "NEAR Protocol",
-        "market_cap": 3200118743.0
+        "market_cap": 3135202581.0
       },
       "CC": {
         "id": "canton-network",
         "name": "Canton",
-        "market_cap": 3177182762.0
+        "market_cap": 3099444801.0
       },
       "XAUT": {
         "id": "tether-gold",
         "name": "Tether Gold",
-        "market_cap": 2946489986.0
+        "market_cap": 2942069070.0
       },
       "UNI": {
         "id": "uniswap",
         "name": "Uniswap",
-        "market_cap": 2746912601.0
+        "market_cap": 2699058442.0
       },
       "AVAX": {
         "id": "avalanche-2",
         "name": "Avalanche",
-        "market_cap": 2745433325.0
+        "market_cap": 2690830039.0
       },
       "USDG": {
         "id": "global-dollar",
         "name": "Global Dollar",
-        "market_cap": 2584515613.0
-      },
-      "SUI": {
-        "id": "sui",
-        "name": "Sui",
-        "market_cap": 2538813096.0
+        "market_cap": 2584805428.0
       },
       "USYC": {
         "id": "hashnote-usyc",
         "name": "Circle USYC",
         "market_cap": 2522393259.0
       },
-      "BTW": {
-        "id": "bitway",
-        "name": "Bitway",
-        "market_cap": 2394579330.0
-      },
-      "USDY": {
-        "id": "ondo-us-dollar-yield",
-        "name": "Ondo US Dollar Yield",
-        "market_cap": 2381821497.0
+      "SUI": {
+        "id": "sui",
+        "name": "Sui",
+        "market_cap": 2474851339.0
       },
       "BUIDL": {
         "id": "blackrock-usd-institutional-digital-liquidity-fund",
         "name": "BlackRock USD Institutional Digital Liquidity Fund",
         "market_cap": 2380888062.0
+      },
+      "USDY": {
+        "id": "ondo-us-dollar-yield",
+        "name": "Ondo US Dollar Yield",
+        "market_cap": 2379200918.0
       },
       "EURSAFO": {
         "id": "spiko-amundi-overnight-swap-fund-eur",
@@ -158,387 +153,392 @@
       "GRAM": {
         "id": "the-open-network",
         "name": "Gram (prev. Toncoin)",
-        "market_cap": 2252885379.0
+        "market_cap": 2209775657.0
       },
       "HBAR": {
         "id": "hedera-hashgraph",
         "name": "Hedera",
-        "market_cap": 2164691232.0
+        "market_cap": 2117917679.0
       },
       "TAO": {
         "id": "bittensor",
         "name": "Bittensor",
-        "market_cap": 2096042281.0
+        "market_cap": 2046840689.0
+      },
+      "BTW": {
+        "id": "bitway",
+        "name": "Bitway",
+        "market_cap": 1987072874.0
       },
       "SHIB": {
         "id": "shiba-inu",
         "name": "Shiba Inu",
-        "market_cap": 1942230848.0
-      },
-      "ENA": {
-        "id": "ethena",
-        "name": "Ethena",
-        "market_cap": 1876084987.0
-      },
-      "CRO": {
-        "id": "crypto-com-chain",
-        "name": "Cronos",
-        "market_cap": 1839929860.0
+        "market_cap": 1906102219.0
       },
       "QNT": {
         "id": "quant-network",
         "name": "Quant",
-        "market_cap": 1810129021.0
+        "market_cap": 1812565702.0
       },
       "U": {
         "id": "united-stables",
         "name": "United Stables",
-        "market_cap": 1776523860.0
+        "market_cap": 1776578716.0
+      },
+      "CRO": {
+        "id": "crypto-com-chain",
+        "name": "Cronos",
+        "market_cap": 1749133359.0
+      },
+      "ENA": {
+        "id": "ethena",
+        "name": "Ethena",
+        "market_cap": 1732666045.0
       },
       "PEPE": {
         "id": "pepe",
         "name": "Pepe",
-        "market_cap": 1748388593.0
+        "market_cap": 1726000118.0
       },
       "OKB": {
         "id": "okb",
         "name": "OKB",
-        "market_cap": 1716162061.0
+        "market_cap": 1701292334.0
       },
       "USDF": {
         "id": "falcon-finance",
         "name": "Falcon USD",
-        "market_cap": 1621120918.0
+        "market_cap": 1621138348.0
       },
       "PAXG": {
         "id": "pax-gold",
         "name": "PAX Gold",
-        "market_cap": 1584940164.0
+        "market_cap": 1582730805.0
       },
       "OUSD": {
         "id": "open-usd",
         "name": "Open USD",
-        "market_cap": 1526460043.0
+        "market_cap": 1526447988.0
       },
       "AAVE": {
         "id": "aave",
         "name": "Aave",
-        "market_cap": 1487069230.0
+        "market_cap": 1471228814.0
       },
       "VVV": {
         "id": "venice-token",
         "name": "Venice Token",
-        "market_cap": 1447313551.0
-      },
-      "BFUSD": {
-        "id": "bfusd",
-        "name": "BFUSD",
-        "market_cap": 1318614315.0
+        "market_cap": 1465887191.0
       },
       "M": {
         "id": "memecore",
         "name": "MemeCore",
-        "market_cap": 1317282891.0
+        "market_cap": 1342476738.0
+      },
+      "BFUSD": {
+        "id": "bfusd",
+        "name": "BFUSD",
+        "market_cap": 1318492128.0
       },
       "JST": {
         "id": "just",
         "name": "JUST",
-        "market_cap": 1295197274.0
-      },
-      "USDGO": {
-        "id": "usdgo",
-        "name": "USDGO",
-        "market_cap": 1214739466.0
+        "market_cap": 1265537278.0
       },
       "MORPHO": {
         "id": "morpho",
         "name": "Morpho",
-        "market_cap": 1210310433.0
+        "market_cap": 1227116685.0
+      },
+      "USDGO": {
+        "id": "usdgo",
+        "name": "USDGO",
+        "market_cap": 1214782957.0
       },
       "RAIN": {
         "id": "rain",
         "name": "Rain",
-        "market_cap": 1204094372.0
+        "market_cap": 1206685364.0
       },
       "HTX": {
         "id": "htx-dao",
         "name": "HTX DAO",
-        "market_cap": 1165411068.0
+        "market_cap": 1162660734.0
       },
       "SKY": {
         "id": "sky",
         "name": "Sky",
-        "market_cap": 1090286065.0
+        "market_cap": 1084605961.0
       },
       "ONDO": {
         "id": "ondo-finance",
         "name": "Ondo",
-        "market_cap": 1086206672.0
+        "market_cap": 1063713096.0
       },
       "ASTER": {
         "id": "aster-2",
         "name": "Aster",
-        "market_cap": 1028144300.0
+        "market_cap": 1022002338.0
       },
       "DOT": {
         "id": "polkadot",
         "name": "Polkadot",
-        "market_cap": 1023166664.0
+        "market_cap": 1015238858.0
       },
       "PUMP": {
         "id": "pump-fun",
         "name": "Pump.fun",
-        "market_cap": 1014814311.0
-      },
-      "WLD": {
-        "id": "worldcoin-wld",
-        "name": "Worldcoin",
-        "market_cap": 1001797361.0
+        "market_cap": 998546171.0
       },
       "PIEVERSE": {
         "id": "pieverse",
         "name": "Pieverse",
-        "market_cap": 998709732.0
+        "market_cap": 984851863.0
+      },
+      "WLD": {
+        "id": "worldcoin-wld",
+        "name": "Worldcoin",
+        "market_cap": 979111795.0
       },
       "ALGO": {
         "id": "algorand",
         "name": "Algorand",
-        "market_cap": 946144935.0
+        "market_cap": 952585002.0
       },
       "ICP": {
         "id": "internet-computer",
         "name": "Internet Computer",
-        "market_cap": 880758989.0
+        "market_cap": 854372460.0
       },
       "BGB": {
         "id": "bitget-token",
         "name": "Bitget Token",
-        "market_cap": 859116816.0
-      },
-      "ETC": {
-        "id": "ethereum-classic",
-        "name": "Ethereum Classic",
-        "market_cap": 800914471.0
+        "market_cap": 852337970.0
       },
       "ARB": {
         "id": "arbitrum",
         "name": "Arbitrum",
-        "market_cap": 791107029.0
+        "market_cap": 822530106.0
+      },
+      "ETC": {
+        "id": "ethereum-classic",
+        "name": "Ethereum Classic",
+        "market_cap": 792059961.0
       },
       "USTB": {
         "id": "superstate-short-duration-us-government-securities-fund-ustb",
         "name": "Invesco Short Duration US Government Securities Fund",
-        "market_cap": 759431688.0
+        "market_cap": 759688655.0
       },
       "GT": {
         "id": "gatechain-token",
         "name": "Gate",
-        "market_cap": 755163972.0
+        "market_cap": 745298851.0
       },
       "EURCV": {
         "id": "societe-generale-forge-eurcv",
         "name": "EUR CoinVertible",
-        "market_cap": 712510209.0
+        "market_cap": 712638771.0
       },
       "SOFID": {
         "id": "sofiusd",
         "name": "SoFiUSD",
-        "market_cap": 711474074.0
+        "market_cap": 711582732.0
       },
       "GHO": {
         "id": "gho",
         "name": "GHO",
-        "market_cap": 709604099.0
+        "market_cap": 709464855.0
       },
       "MNT": {
         "id": "mantle",
         "name": "Mantle",
-        "market_cap": 684010069.0
+        "market_cap": 667865232.0
       },
       "JUP": {
         "id": "jupiter-exchange-solana",
         "name": "Jupiter",
-        "market_cap": 673128030.0
+        "market_cap": 661994316.0
       },
       "LIT": {
         "id": "lighter",
         "name": "Lighter",
-        "market_cap": 647849076.0
-      },
-      "POL": {
-        "id": "polygon-ecosystem-token",
-        "name": "POL (ex-MATIC)",
-        "market_cap": 645162696.0
+        "market_cap": 653586893.0
       },
       "NIGHT": {
         "id": "midnight-3",
         "name": "Midnight",
-        "market_cap": 642879433.0
+        "market_cap": 643496586.0
       },
-      "KAS": {
-        "id": "kaspa",
-        "name": "Kaspa",
-        "market_cap": 624026784.0
+      "POL": {
+        "id": "polygon-ecosystem-token",
+        "name": "POL (ex-MATIC)",
+        "market_cap": 632265693.0
       },
       "JAAA": {
         "id": "janus-henderson-anemoy-aaa-clo-fund",
         "name": "Janus Henderson Anemoy AAA CLO Fund",
         "market_cap": 616566937.0
       },
-      "RENDER": {
-        "id": "render-token",
-        "name": "Render",
-        "market_cap": 614175472.0
+      "KAS": {
+        "id": "kaspa",
+        "name": "Kaspa",
+        "market_cap": 615214431.0
       },
       "PEARL": {
         "id": "pearl-2",
         "name": "Pearl",
-        "market_cap": 603121384.0
+        "market_cap": 601543372.0
+      },
+      "RENDER": {
+        "id": "render-token",
+        "name": "Render",
+        "market_cap": 598677687.0
       },
       "PI": {
         "id": "pi-network",
         "name": "Pi Network",
-        "market_cap": 594741413.0
-      },
-      "ATOM": {
-        "id": "cosmos",
-        "name": "Cosmos Hub",
-        "market_cap": 542338646.0
-      },
-      "USD0": {
-        "id": "usual-usd",
-        "name": "Usual USD",
-        "market_cap": 534226238.0
+        "market_cap": 592203179.0
       },
       "BDX": {
         "id": "beldex",
         "name": "Beldex",
-        "market_cap": 533984400.0
+        "market_cap": 536434574.0
       },
-      "INJ": {
-        "id": "injective-protocol",
-        "name": "Injective",
-        "market_cap": 520789016.0
+      "USD0": {
+        "id": "usual-usd",
+        "name": "Usual USD",
+        "market_cap": 534209722.0
+      },
+      "ATOM": {
+        "id": "cosmos",
+        "name": "Cosmos Hub",
+        "market_cap": 528878081.0
       },
       "NEXO": {
         "id": "nexo",
         "name": "NEXO",
-        "market_cap": 516635346.0
+        "market_cap": 511192412.0
       },
       "CAKE": {
         "id": "pancakeswap-token",
         "name": "PancakeSwap",
-        "market_cap": 511207573.0
+        "market_cap": 508124972.0
+      },
+      "INJ": {
+        "id": "injective-protocol",
+        "name": "Injective",
+        "market_cap": 506554465.0
       },
       "XDC": {
         "id": "xdce-crowd-sale",
         "name": "XDC Network",
-        "market_cap": 498347223.0
+        "market_cap": 495714707.0
       },
       "币安人生": {
         "id": "bianrensheng",
         "name": "币安人生 (BinanceLife)",
-        "market_cap": 489326013.0
+        "market_cap": 486458751.0
       },
       "ZRO": {
         "id": "layerzero",
         "name": "LayerZero",
-        "market_cap": 474989378.0
+        "market_cap": 470691422.0
       },
       "EUTBL": {
         "id": "eutbl",
         "name": "Spiko EU T-Bills Money Market Fund",
         "market_cap": 465077463.0
       },
+      "HASH": {
+        "id": "hash-2",
+        "name": "Provenance Blockchain",
+        "market_cap": 393217019.0
+      },
       "KCS": {
         "id": "kucoin-shares",
         "name": "KuCoin",
-        "market_cap": 405994815.0
+        "market_cap": 392681446.0
       },
       "FIL": {
         "id": "filecoin",
         "name": "Filecoin",
-        "market_cap": 395204940.0
-      },
-      "HASH": {
-        "id": "hash-2",
-        "name": "Provenance Blockchain",
-        "market_cap": 394899276.0
+        "market_cap": 388311894.0
       },
       "VET": {
         "id": "vechain",
         "name": "VeChain",
-        "market_cap": 389537525.0
-      },
-      "ETHFI": {
-        "id": "ether-fi",
-        "name": "Ether.fi",
-        "market_cap": 389048230.0
-      },
-      "STX": {
-        "id": "blockstack",
-        "name": "Stacks",
-        "market_cap": 382233923.0
-      },
-      "DASH": {
-        "id": "dash",
-        "name": "Dash",
-        "market_cap": 379528521.0
-      },
-      "DRV": {
-        "id": "derive",
-        "name": "Derive",
-        "market_cap": 370429352.0
-      },
-      "FLR": {
-        "id": "flare-networks",
-        "name": "Flare",
-        "market_cap": 369933379.0
-      },
-      "BTT": {
-        "id": "bittorrent",
-        "name": "BitTorrent",
-        "market_cap": 366468806.0
-      },
-      "PYTH": {
-        "id": "pyth-network",
-        "name": "Pyth Network",
-        "market_cap": 360639032.0
+        "market_cap": 387451785.0
       },
       "STRK": {
         "id": "starknet",
         "name": "Starknet",
-        "market_cap": 359625748.0
+        "market_cap": 387114716.0
       },
-      "APEPE": {
-        "id": "ape-and-pepe",
-        "name": "Ape and Pepe",
-        "market_cap": 350130318.0
+      "ETHFI": {
+        "id": "ether-fi",
+        "name": "Ether.fi",
+        "market_cap": 384036967.0
+      },
+      "DRV": {
+        "id": "derive",
+        "name": "Derive",
+        "market_cap": 374540445.0
+      },
+      "STX": {
+        "id": "blockstack",
+        "name": "Stacks",
+        "market_cap": 372792265.0
+      },
+      "DASH": {
+        "id": "dash",
+        "name": "Dash",
+        "market_cap": 371129726.0
+      },
+      "FLR": {
+        "id": "flare-networks",
+        "name": "Flare",
+        "market_cap": 368783908.0
+      },
+      "BTT": {
+        "id": "bittorrent",
+        "name": "BitTorrent",
+        "market_cap": 366982965.0
+      },
+      "PYTH": {
+        "id": "pyth-network",
+        "name": "Pyth Network",
+        "market_cap": 349858305.0
       },
       "RAY": {
         "id": "raydium",
         "name": "Raydium",
-        "market_cap": 348096349.0
+        "market_cap": 348956943.0
       },
-      "APT": {
-        "id": "aptos",
-        "name": "Aptos",
-        "market_cap": 333941996.0
+      "APEPE": {
+        "id": "ape-and-pepe",
+        "name": "Ape and Pepe",
+        "market_cap": 342563667.0
       },
       "AERO": {
         "id": "aero",
         "name": "Aero",
-        "market_cap": 327855222.0
+        "market_cap": 332573060.0
+      },
+      "APT": {
+        "id": "aptos",
+        "name": "Aptos",
+        "market_cap": 327420203.0
       },
       "KAU": {
         "id": "kinesis-gold",
         "name": "Kinesis Gold",
-        "market_cap": 313340599.0
+        "market_cap": 313121780.0
       },
       "ADI": {
         "id": "adi-token",
         "name": "ADI",
-        "market_cap": 304174490.0
+        "market_cap": 304231837.0
       },
       "OUSG": {
         "id": "ousg",
@@ -548,37 +548,37 @@
       "TRUMP": {
         "id": "official-trump",
         "name": "Official Trump",
-        "market_cap": 286223262.0
-      },
-      "BSV": {
-        "id": "bitcoin-cash-sv",
-        "name": "Bitcoin SV",
-        "market_cap": 281220268.0
+        "market_cap": 279674723.0
       },
       "SAFO": {
         "id": "safo",
         "name": "Spiko Amundi Overnight Swap Fund",
         "market_cap": 277135855.0
       },
+      "BSV": {
+        "id": "bitcoin-cash-sv",
+        "name": "Bitcoin SV",
+        "market_cap": 276267563.0
+      },
       "APXUSD": {
         "id": "apxusd",
         "name": "apxUSD",
-        "market_cap": 263747084.0
-      },
-      "TIA": {
-        "id": "celestia",
-        "name": "Celestia",
-        "market_cap": 258008541.0
+        "market_cap": 263259156.0
       },
       "ONYC": {
         "id": "onyc",
         "name": "OnRe Tokenized Reinsurance",
-        "market_cap": 254438215.0
+        "market_cap": 254323348.0
       },
       "SUN": {
         "id": "sun-token",
         "name": "Sun Token",
-        "market_cap": 252324201.0
+        "market_cap": 251432479.0
+      },
+      "TIA": {
+        "id": "celestia",
+        "name": "Celestia",
+        "market_cap": 250763118.0
       },
       "MGLO": {
         "id": "midas-fasanara-global-open",
@@ -588,402 +588,392 @@
       "SPX": {
         "id": "spx6900",
         "name": "SPX6900",
-        "market_cap": 239750325.0
-      },
-      "GRASS": {
-        "id": "grass",
-        "name": "Grass",
-        "market_cap": 233102945.0
+        "market_cap": 235832641.0
       },
       "BTSE": {
         "id": "btse-token",
         "name": "BTSE Token",
-        "market_cap": 231905632.0
+        "market_cap": 233461909.0
       },
-      "MON": {
-        "id": "monad",
-        "name": "Monad",
-        "market_cap": 228824350.0
+      "GRASS": {
+        "id": "grass",
+        "name": "Grass",
+        "market_cap": 229106793.0
       },
       "PC0000031": {
         "id": "tradable-na-rent-financing-platform-sstn",
         "name": "Tradable NA Rent Financing Platform SSTN",
         "market_cap": 227500000.0
       },
-      "STABLE": {
-        "id": "stable-2",
-        "name": "​​Stable",
-        "market_cap": 218058273.0
-      },
-      "CRV": {
-        "id": "curve-dao-token",
-        "name": "Curve DAO",
-        "market_cap": 217858971.0
-      },
       "FRAX": {
         "id": "frax",
         "name": "Legacy Frax Dollar",
-        "market_cap": 217447133.0
+        "market_cap": 217361427.0
       },
-      "PENGU": {
-        "id": "pudgy-penguins",
-        "name": "Pudgy Penguins",
-        "market_cap": 214689100.0
+      "MON": {
+        "id": "monad",
+        "name": "Monad",
+        "market_cap": 217148237.0
       },
       "USAT": {
         "id": "usa",
         "name": "USAT",
-        "market_cap": 214571104.0
+        "market_cap": 214570964.0
+      },
+      "CRV": {
+        "id": "curve-dao-token",
+        "name": "Curve DAO",
+        "market_cap": 213782212.0
+      },
+      "PENGU": {
+        "id": "pudgy-penguins",
+        "name": "Pudgy Penguins",
+        "market_cap": 211464285.0
       },
       "VIRTUAL": {
         "id": "virtual-protocol",
         "name": "Virtuals Protocol",
-        "market_cap": 213567962.0
-      },
-      "GNO": {
-        "id": "gnosis",
-        "name": "Gnosis",
-        "market_cap": 213120548.0
-      },
-      "SEI": {
-        "id": "sei-network",
-        "name": "Sei",
-        "market_cap": 211296527.0
-      },
-      "FET": {
-        "id": "fetch-ai",
-        "name": "Artificial Superintelligence Alliance",
-        "market_cap": 210323470.0
+        "market_cap": 209769258.0
       },
       "XTZ": {
         "id": "tezos",
         "name": "Tezos",
-        "market_cap": 209630069.0
+        "market_cap": 209390608.0
+      },
+      "SEI": {
+        "id": "sei-network",
+        "name": "Sei",
+        "market_cap": 208614162.0
+      },
+      "STABLE": {
+        "id": "stable-2",
+        "name": "​​Stable",
+        "market_cap": 207752178.0
       },
       "LUNC": {
         "id": "terra-luna",
         "name": "Terra Luna Classic",
-        "market_cap": 209472737.0
+        "market_cap": 206852567.0
       },
       "YLDS": {
         "id": "ylds",
         "name": "YLDS",
-        "market_cap": 205694644.0
-      },
-      "BEAM": {
-        "id": "beam-2",
-        "name": "Beam",
-        "market_cap": 204920205.0
+        "market_cap": 205481305.0
       },
       "OHM": {
         "id": "olympus",
         "name": "Olympus",
-        "market_cap": 203985134.0
+        "market_cap": 202111350.0
+      },
+      "BEAM": {
+        "id": "beam-2",
+        "name": "Beam",
+        "market_cap": 201322215.0
       },
       "OZO": {
         "id": "ozone-chain",
         "name": "Ozone Chain",
-        "market_cap": 200248059.0
+        "market_cap": 199594005.0
       },
       "UB": {
         "id": "unibase",
         "name": "Unibase",
-        "market_cap": 200031607.0
+        "market_cap": 199361904.0
+      },
+      "GNO": {
+        "id": "gnosis",
+        "name": "Gnosis",
+        "market_cap": 197619202.0
       },
       "SENT": {
         "id": "sentient",
         "name": "Sentient",
-        "market_cap": 199446079.0
+        "market_cap": 195011194.0
+      },
+      "FET": {
+        "id": "fetch-ai",
+        "name": "Artificial Superintelligence Alliance",
+        "market_cap": 193830606.0
       },
       "FF": {
         "id": "falcon-finance-ff",
         "name": "Falcon Finance",
-        "market_cap": 196530425.0
-      },
-      "WLFI": {
-        "id": "world-liberty-financial",
-        "name": "World Liberty Financial",
-        "market_cap": 188018684.0
+        "market_cap": 187240975.0
       },
       "NVDAB": {
         "id": "nvidia-bstocks",
         "name": "NVIDIA (bStocks Tokenized Stock)",
-        "market_cap": 187593071.0
+        "market_cap": 186281951.0
       },
       "LDO": {
         "id": "lido-dao",
         "name": "Lido DAO",
-        "market_cap": 185685433.0
+        "market_cap": 186006335.0
       },
       "USX": {
         "id": "usx",
         "name": "USX",
-        "market_cap": 185114111.0
-      },
-      "BONK": {
-        "id": "bonk",
-        "name": "Bonk",
-        "market_cap": 180303727.0
+        "market_cap": 185095792.0
       },
       "KAIA": {
         "id": "kaia",
         "name": "Kaia",
-        "market_cap": 177982693.0
+        "market_cap": 183033490.0
+      },
+      "WLFI": {
+        "id": "world-liberty-financial",
+        "name": "World Liberty Financial",
+        "market_cap": 180885118.0
+      },
+      "BONK": {
+        "id": "bonk",
+        "name": "Bonk",
+        "market_cap": 178474225.0
       },
       "USTBL": {
         "id": "spiko-us-t-bills-money-market-fund",
         "name": "Spiko US T-Bills Money Market Fund",
         "market_cap": 173800796.0
       },
-      "PENDLE": {
-        "id": "pendle",
-        "name": "Pendle",
-        "market_cap": 167423192.0
-      },
       "NOPAL": {
         "id": "nest-blackopal-liquidstone-ii-vault",
         "name": "Nest BlackOpal LiquidStone II Vault",
-        "market_cap": 166783420.0
+        "market_cap": 167185696.0
       },
       "PC0000033": {
         "id": "tradable-apac-diversified-finance-provider-sstn",
         "name": "Tradable APAC Diversified Finance Provider SSTN",
         "market_cap": 162500000.0
       },
+      "PENDLE": {
+        "id": "pendle",
+        "name": "Pendle",
+        "market_cap": 162356740.0
+      },
       "KOGE": {
         "id": "bnb48-club-token",
         "name": "KOGE",
-        "market_cap": 162119412.0
+        "market_cap": 161991356.0
       },
       "REUSD": {
         "id": "re-protocol-reusd",
         "name": "Re Protocol reUSD",
-        "market_cap": 161124981.0
-      },
-      "CFX": {
-        "id": "conflux-token",
-        "name": "Conflux",
-        "market_cap": 160998041.0
+        "market_cap": 161130268.0
       },
       "GRT": {
         "id": "the-graph",
         "name": "The Graph",
-        "market_cap": 160463218.0
+        "market_cap": 160926581.0
       },
       "BP": {
         "id": "backpack",
         "name": "Backpack",
-        "market_cap": 156117785.0
-      },
-      "FLOKI": {
-        "id": "floki",
-        "name": "FLOKI",
-        "market_cap": 156020673.0
-      },
-      "KITE": {
-        "id": "kite-2",
-        "name": "Kite",
-        "market_cap": 155226498.0
-      },
-      "NVDAX": {
-        "id": "nvidia-xstock",
-        "name": "NVIDIA xStock",
-        "market_cap": 154963898.0
-      },
-      "NFT": {
-        "id": "apenft",
-        "name": "AINFT",
-        "market_cap": 154174481.0
-      },
-      "SHFL": {
-        "id": "shuffle-2",
-        "name": "Shuffle",
-        "market_cap": 153761108.0
-      },
-      "RUNE": {
-        "id": "thorchain",
-        "name": "THORChain",
-        "market_cap": 150431392.0
-      },
-      "GUSD": {
-        "id": "gusd",
-        "name": "GUSD",
-        "market_cap": 149603211.0
+        "market_cap": 156375839.0
       },
       "KAG": {
         "id": "kinesis-silver",
         "name": "Kinesis Silver",
-        "market_cap": 148769618.0
+        "market_cap": 156192986.0
       },
-      "ZBCN": {
-        "id": "zebec-network",
-        "name": "Zebec Network",
-        "market_cap": 146621792.0
+      "FLOKI": {
+        "id": "floki",
+        "name": "FLOKI",
+        "market_cap": 155155217.0
       },
-      "OP": {
-        "id": "optimism",
-        "name": "Optimism",
-        "market_cap": 146520948.0
+      "NVDAX": {
+        "id": "nvidia-xstock",
+        "name": "NVIDIA xStock",
+        "market_cap": 154909583.0
       },
-      "SOON": {
-        "id": "soon-2",
-        "name": "SOON",
-        "market_cap": 146029355.0
+      "NFT": {
+        "id": "apenft",
+        "name": "AINFT",
+        "market_cap": 154178549.0
+      },
+      "CFX": {
+        "id": "conflux-token",
+        "name": "Conflux",
+        "market_cap": 153222701.0
+      },
+      "KITE": {
+        "id": "kite-2",
+        "name": "Kite",
+        "market_cap": 150738478.0
+      },
+      "SHFL": {
+        "id": "shuffle-2",
+        "name": "Shuffle",
+        "market_cap": 150613333.0
+      },
+      "GUSD": {
+        "id": "gusd",
+        "name": "GUSD",
+        "market_cap": 149454475.0
+      },
+      "RUNE": {
+        "id": "thorchain",
+        "name": "THORChain",
+        "market_cap": 149451028.0
       },
       "VSN": {
         "id": "vision-3",
         "name": "Vision",
-        "market_cap": 144903464.0
+        "market_cap": 145083480.0
+      },
+      "ZBCN": {
+        "id": "zebec-network",
+        "name": "Zebec Network",
+        "market_cap": 144772227.0
+      },
+      "OP": {
+        "id": "optimism",
+        "name": "Optimism",
+        "market_cap": 144339789.0
       },
       "CAP": {
         "id": "cap-4",
         "name": "Cap",
-        "market_cap": 142844610.0
-      },
-      "JASMY": {
-        "id": "jasmycoin",
-        "name": "JasmyCoin",
-        "market_cap": 140950608.0
-      },
-      "GEOD": {
-        "id": "geodnet",
-        "name": "Geodnet",
-        "market_cap": 140766503.0
+        "market_cap": 142645130.0
       },
       "AR": {
         "id": "arweave",
         "name": "Arweave",
-        "market_cap": 140677529.0
+        "market_cap": 141757199.0
+      },
+      "JASMY": {
+        "id": "jasmycoin",
+        "name": "JasmyCoin",
+        "market_cap": 139457443.0
+      },
+      "SOON": {
+        "id": "soon-2",
+        "name": "SOON",
+        "market_cap": 138453948.0
+      },
+      "GEOD": {
+        "id": "geodnet",
+        "name": "Geodnet",
+        "market_cap": 138121429.0
       },
       "CASH": {
         "id": "cash-4",
         "name": "CASH",
-        "market_cap": 137880774.0
+        "market_cap": 137861130.0
       },
-      "DCR": {
-        "id": "decred",
-        "name": "Decred",
-        "market_cap": 135354555.0
+      "CARDS": {
+        "id": "collector-crypt",
+        "name": "Collector Crypt",
+        "market_cap": 136645622.0
       },
       "PC0000097": {
         "id": "tradable-latam-fintech-sstn",
         "name": "Tradable LatAm Fintech SSTN",
         "market_cap": 134000000.0
       },
-      "CARDS": {
-        "id": "collector-crypt",
-        "name": "Collector Crypt",
-        "market_cap": 133623943.0
-      },
-      "ICNT": {
-        "id": "impossible-cloud-network-token",
-        "name": "Impossible Cloud Network Token",
-        "market_cap": 131952884.0
-      },
-      "XPL": {
-        "id": "plasma",
-        "name": "Plasma",
-        "market_cap": 131523816.0
-      },
-      "MX": {
-        "id": "mx-token",
-        "name": "MX",
-        "market_cap": 130223691.0
+      "DCR": {
+        "id": "decred",
+        "name": "Decred",
+        "market_cap": 133438585.0
       },
       "GOMINING": {
         "id": "gmt-token",
         "name": "GoMining Token",
-        "market_cap": 130218339.0
+        "market_cap": 130499698.0
       },
-      "ENS": {
-        "id": "ethereum-name-service",
-        "name": "Ethereum Name Service",
-        "market_cap": 129505757.0
+      "MX": {
+        "id": "mx-token",
+        "name": "MX",
+        "market_cap": 129957230.0
+      },
+      "XPL": {
+        "id": "plasma",
+        "name": "Plasma",
+        "market_cap": 129765418.0
+      },
+      "ICNT": {
+        "id": "impossible-cloud-network-token",
+        "name": "Impossible Cloud Network Token",
+        "market_cap": 127836534.0
       },
       "CRVUSD": {
         "id": "crvusd",
         "name": "crvUSD",
-        "market_cap": 127118718.0
+        "market_cap": 127154912.0
+      },
+      "ENS": {
+        "id": "ethereum-name-service",
+        "name": "Ethereum Name Service",
+        "market_cap": 126931214.0
       },
       "SPCXB": {
         "id": "spacex-bstocks-tokenized-stock",
         "name": "SpaceX (bStocks Tokenized Stock)",
-        "market_cap": 125902696.0
+        "market_cap": 125391827.0
       },
       "JPYSC": {
         "id": "jpysc",
         "name": "JPYSC",
         "market_cap": 124528580.0
       },
-      "DGAI": {
-        "id": "dgrid-ai",
-        "name": "DGrid AI",
-        "market_cap": 123439866.0
-      },
       "Q": {
         "id": "quack-ai",
         "name": "Quack AI",
-        "market_cap": 123221891.0
+        "market_cap": 122913674.0
       },
       "CRCLB": {
         "id": "circle-internet-group-bstock",
         "name": "Circle Internet Group (bStocks Tokenized Stock)",
-        "market_cap": 122463526.0
+        "market_cap": 121193352.0
       },
       "APYUSD": {
         "id": "apyusd",
         "name": "apyUSD",
-        "market_cap": 120818427.0
-      },
-      "IOTA": {
-        "id": "iota",
-        "name": "IOTA",
-        "market_cap": 119892978.0
-      },
-      "PREDICT": {
-        "id": "predict-fun",
-        "name": "Predict.fun",
-        "market_cap": 119738805.0
+        "market_cap": 120790568.0
       },
       "PC0000085": {
         "id": "tradable-latam-middle-market-lender-sstl",
         "name": "Tradable LatAm Middle-Market Lender SSTL",
         "market_cap": 119374199.0
       },
-      "WIF": {
-        "id": "dogwifcoin",
-        "name": "dogwifhat",
-        "market_cap": 119236428.0
+      "IOTA": {
+        "id": "iota",
+        "name": "IOTA",
+        "market_cap": 119346474.0
       },
-      "THETA": {
-        "id": "theta-token",
-        "name": "Theta Network",
-        "market_cap": 118220314.0
+      "DGAI": {
+        "id": "dgrid-ai",
+        "name": "DGrid AI",
+        "market_cap": 118668357.0
       },
       "THBILL": {
         "id": "theo-short-duration-us-treasury-fund",
         "name": "Theo Short Duration US Treasury Fund",
-        "market_cap": 116499004.0
+        "market_cap": 117744373.0
       },
-      "S": {
-        "id": "sonic-3",
-        "name": "Sonic",
-        "market_cap": 115532260.0
+      "WIF": {
+        "id": "dogwifcoin",
+        "name": "dogwifhat",
+        "market_cap": 116841392.0
       },
-      "MWC": {
-        "id": "mimblewimblecoin",
-        "name": "MimbleWimbleCoin",
-        "market_cap": 114750927.0
+      "PREDICT": {
+        "id": "predict-fun",
+        "name": "Predict.fun",
+        "market_cap": 116338982.0
       },
       "USELESS": {
         "id": "useless-3",
         "name": "Useless Coin",
-        "market_cap": 114722096.0
+        "market_cap": 115893149.0
+      },
+      "THETA": {
+        "id": "theta-token",
+        "name": "Theta Network",
+        "market_cap": 115496137.0
       },
       "QRL": {
         "id": "quantum-resistant-ledger",
         "name": "Quantum Resistant Ledger",
-        "market_cap": 114703675.0
+        "market_cap": 114741874.0
       },
       "PC0000023": {
         "id": "tradable-singapore-fintech-ssl-2",
@@ -995,30 +985,40 @@
         "name": "Alpha Bulgaria Warrants",
         "market_cap": 114330001.0
       },
+      "MWC": {
+        "id": "mimblewimblecoin",
+        "name": "MimbleWimbleCoin",
+        "market_cap": 112951796.0
+      },
+      "S": {
+        "id": "sonic-3",
+        "name": "Sonic",
+        "market_cap": 112938057.0
+      },
       "AKT": {
         "id": "akash-network",
         "name": "Akash Network",
-        "market_cap": 114247536.0
-      },
-      "BORG": {
-        "id": "swissborg",
-        "name": "SwissBorg",
-        "market_cap": 109413924.0
-      },
-      "USD3": {
-        "id": "3jane-usd3",
-        "name": "3Jane USD3",
-        "market_cap": 109017079.0
+        "market_cap": 111887789.0
       },
       "KMNO": {
         "id": "kamino",
         "name": "Kamino",
-        "market_cap": 108315656.0
+        "market_cap": 109700625.0
+      },
+      "USD3": {
+        "id": "3jane-usd3",
+        "name": "3Jane USD3",
+        "market_cap": 109183372.0
+      },
+      "BORG": {
+        "id": "swissborg",
+        "name": "SwissBorg",
+        "market_cap": 108769392.0
       },
       "COCO": {
         "id": "coco-2",
         "name": "coco",
-        "market_cap": 107812669.0
+        "market_cap": 107349456.0
       },
       "STAC": {
         "id": "securitize-tokenized-aaa-clo-fund",
@@ -1030,55 +1030,45 @@
         "name": "Tradable NA Third Party Online Merchant SSTN",
         "market_cap": 105971760.0
       },
-      "TWT": {
-        "id": "trust-wallet-token",
-        "name": "Trust Wallet",
-        "market_cap": 105756902.0
-      },
       "RLB": {
         "id": "rollbit-coin",
         "name": "Rollbit Coin",
-        "market_cap": 105388651.0
-      },
-      "CRCLX": {
-        "id": "circle-xstock",
-        "name": "Circle xStock",
-        "market_cap": 105323200.0
+        "market_cap": 105572500.0
       },
       "PONS": {
         "id": "pons",
         "name": "Pons",
-        "market_cap": 104443266.0
+        "market_cap": 105081990.0
       },
-      "COMP": {
-        "id": "compound-governance-token",
-        "name": "Compound",
-        "market_cap": 103296592.0
+      "TWT": {
+        "id": "trust-wallet-token",
+        "name": "Trust Wallet",
+        "market_cap": 104578256.0
+      },
+      "CRCLX": {
+        "id": "circle-xstock",
+        "name": "Circle xStock",
+        "market_cap": 104392242.0
       },
       "AXYC": {
         "id": "axycoin",
         "name": "AxyCoin",
         "market_cap": 102458310.0
       },
-      "BC": {
-        "id": "bc-token",
-        "name": "BCGame Coin",
-        "market_cap": 102139379.0
-      },
-      "XCN": {
-        "id": "chain-2",
-        "name": "Onyxcoin",
-        "market_cap": 101685977.0
+      "COMP": {
+        "id": "compound-governance-token",
+        "name": "Compound",
+        "market_cap": 101534294.0
       },
       "AUSD": {
         "id": "agora-dollar",
         "name": "AUSD",
-        "market_cap": 101406979.0
+        "market_cap": 101128593.0
       },
-      "BAT": {
-        "id": "basic-attention-token",
-        "name": "Basic Attention",
-        "market_cap": 100622537.0
+      "XCN": {
+        "id": "chain-2",
+        "name": "Onyxcoin",
+        "market_cap": 100770223.0
       },
       "PC0000077": {
         "id": "tradable-singapore-fintech-ssl",
