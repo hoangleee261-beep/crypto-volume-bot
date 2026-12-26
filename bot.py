@@ -95,6 +95,7 @@ def load_state() -> dict[str, Any]:
         "cooldowns": {},
         "market_cap_cache": {"updated_at": 0, "min_market_cap_usd": LOW_CAP_MIN_USD, "coins": {}},
         "oi_snapshots": {},
+        "last_update_id": 0,
     }
     if not STATE_FILE.exists():
         return default_state
@@ -109,6 +110,7 @@ def load_state() -> dict[str, Any]:
             {"updated_at": 0, "min_market_cap_usd": LOW_CAP_MIN_USD, "coins": {}},
         )
         data.setdefault("oi_snapshots", {})
+        data.setdefault("last_update_id", 0)
         return data
     except (json.JSONDecodeError, OSError) as exc:
         logger.warning("Không đọc được state.json (%s), dùng state mặc định.", exc)
@@ -746,7 +748,7 @@ def send_telegram_alert(
         resp.raise_for_status()
         return True
     except requests.RequestException as exc:
-        logger.error("Gửi tin nhắn Telegram thất bại: %s", exc)
+        logger.error("Gửi tin nhắn Telegram thất bại (%s).", type(exc).__name__)
         return False
 
 
@@ -1183,6 +1185,76 @@ def run_low_cap_scan_cycle(
     )
 
 
+def handle_telegram_commands(
+    session: requests.Session,
+    state: dict[str, Any],
+    config: dict[str, Any],
+    matched_count: int,
+    btc_benchmark: dict[str, Any] | None,
+) -> None:
+    """Poll Telegram getUpdates once and respond to /jungh health-check commands."""
+    token = config.get("telegram_token", "")
+    chat_id = str(config.get("telegram_chat_id", "")).strip()
+    if not token or not chat_id:
+        return
+
+    last_update_id = int(state.get("last_update_id", 0) or 0)
+    url = f"https://api.telegram.org/bot{token}/getUpdates"
+    try:
+        resp = session.get(
+            url,
+            params={"offset": last_update_id + 1, "timeout": 0},
+            timeout=10,
+        )
+        resp.raise_for_status()
+        payload = resp.json()
+    except Exception as exc:
+        logger.warning("Không thể kiểm tra lệnh Telegram (getUpdates): %s", type(exc).__name__)
+        return
+
+    updates = payload.get("result", []) if isinstance(payload, dict) else []
+    if not updates:
+        logger.info("Không có lệnh Telegram mới.")
+        return
+
+    max_update_id = last_update_id
+    should_reply_jungh = False
+    for upd in updates:
+        upd_id = int(upd.get("update_id", 0) or 0)
+        if upd_id > max_update_id:
+            max_update_id = upd_id
+
+        msg = upd.get("message") or upd.get("edited_message") or {}
+        msg_chat_id = str(msg.get("chat", {}).get("id", "")).strip()
+        if msg_chat_id != chat_id:
+            continue
+
+        text = str(msg.get("text", "")).strip().lower()
+        cmd = text.split("@", 1)[0]
+        if cmd in {"/jungh", "jungh"}:
+            should_reply_jungh = True
+
+    if max_update_id > last_update_id:
+        state["last_update_id"] = max_update_id
+        save_state(state)
+
+    if should_reply_jungh:
+        now_str = datetime.now(VN_TZ).strftime("%H:%M:%S %d/%m/%Y")
+        btc_str = (
+            f"{format_price(btc_benchmark['close_price'])} ({btc_benchmark['pct_change']:+.2f}%)"
+            if btc_benchmark
+            else "N/A"
+        )
+        reply_text = (
+            f"✅ <b>[JUNGH] Bot vẫn đang hoạt động bình thường</b> | "
+            f"Giờ VN: {now_str} | "
+            f"BTC {html.escape(config['timeframe'])}: {btc_str} | "
+            f"Trạng thái: Đang quét {matched_count} cặp coin."
+        )
+        if send_telegram_alert(session, token, chat_id, reply_text):
+            logger.info("Đã phản hồi lệnh /jungh về Telegram.")
+
+
 def run_scan_cycle(
     session: requests.Session,
     state: dict[str, Any],
@@ -1219,6 +1291,8 @@ def run_scan_cycle(
             btc_benchmark["range_pct"],
             f"{btc_benchmark['quote_vol']:,.0f}",
         )
+
+    handle_telegram_commands(session, state, config, len(matched_coins), btc_benchmark)
 
     if test_mode and matched_coins:
         preview = ", ".join(
