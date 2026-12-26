@@ -1292,7 +1292,8 @@ def run_scan_cycle(
             f"{btc_benchmark['quote_vol']:,.0f}",
         )
 
-    handle_telegram_commands(session, state, config, len(matched_coins), btc_benchmark)
+    # Webhook on Cloudflare Worker handles /jungh; skip getUpdates to avoid 409 Conflict.
+    # handle_telegram_commands(session, state, config, len(matched_coins), btc_benchmark)
 
     if test_mode and matched_coins:
         preview = ", ".join(
