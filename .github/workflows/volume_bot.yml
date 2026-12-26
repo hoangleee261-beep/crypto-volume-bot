@@ -33,10 +33,10 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           COINGLASS_API_KEY: ${{ secrets.COINGLASS_API_KEY }}
           MIN_MARKET_CAP_USD: ${{ vars.MIN_MARKET_CAP_USD || '100000000' }}
-          MIN_OPEN_INTEREST_USD: ${{ vars.MIN_OPEN_INTEREST_USD || '80000000' }}
+          MIN_OPEN_INTEREST_USD: ${{ vars.MIN_OPEN_INTEREST_USD || '30000000' }}
           BINANCE_MARKET_TYPE: ${{ vars.BINANCE_MARKET_TYPE || 'spot' }}
           TIMEFRAME: ${{ vars.TIMEFRAME || '5m' }}
-          VOLUME_MULTIPLIER: ${{ vars.VOLUME_MULTIPLIER || '3.0' }}
+          VOLUME_MULTIPLIER: ${{ vars.VOLUME_MULTIPLIER || '2.0' }}
           MIN_CANDLE_VOLUME_USDT: ${{ vars.MIN_CANDLE_VOLUME_USDT || '500000' }}
           COOLDOWN_MINUTES: ${{ vars.COOLDOWN_MINUTES || '60' }}
         run: |
