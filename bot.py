@@ -69,12 +69,12 @@ def load_config() -> dict[str, Any]:
         "telegram_chat_id": os.getenv("TELEGRAM_CHAT_ID", "").strip(),
         "min_market_cap_usd": float(os.getenv("MIN_MARKET_CAP_USD", "100000000")),
         "market_cap_refresh_hours": float(os.getenv("MARKET_CAP_REFRESH_HOURS", "8")),
-        "min_open_interest_usd": float(os.getenv("MIN_OPEN_INTEREST_USD", "80000000")),
+        "min_open_interest_usd": float(os.getenv("MIN_OPEN_INTEREST_USD", "30000000")),
         "coinglass_api_key": os.getenv("COINGLASS_API_KEY", "").strip(),
         "market_type": market_type,
         "timeframe": os.getenv("TIMEFRAME", "15m").strip(),
         "volume_multiplier": float(os.getenv("VOLUME_MULTIPLIER", "2.0")),
-        "min_candle_volume_usdt": float(os.getenv("MIN_CANDLE_VOLUME_USDT", "500000")),
+        "min_candle_volume_usdt": float(os.getenv("MIN_CANDLE_VOLUME_USDT", "150000")),
         "check_interval_seconds": int(os.getenv("CHECK_INTERVAL_SECONDS", "300")),
         "cooldown_minutes": float(os.getenv("COOLDOWN_MINUTES", "60")),
         "request_delay_seconds": float(os.getenv("REQUEST_DELAY_SECONDS", "0.1")),
@@ -602,7 +602,7 @@ def compare_with_btc(
     range_ratio = (coin_range / btc_range) if btc_range > 0 else None
     abs_ratio = (abs(coin_pct) / abs(btc_pct)) if abs(btc_pct) > 0 else None
 
-    is_stronger = abs(coin_pct) >= abs(btc_pct)
+    is_stronger = abs(coin_pct) > abs(btc_pct)
     strength_label = "Biến động mạnh hơn BTC" if is_stronger else "Biến động yếu hơn BTC"
 
     return {
@@ -735,6 +735,26 @@ def is_in_cooldown(state: dict[str, Any], symbol: str, cooldown_minutes: float) 
     return (time.time() - last_sent) < (cooldown_minutes * 60)
 
 
+def should_send_telegram_alert(
+    analysis: dict[str, Any],
+    btc_cmp: dict[str, Any] | None,
+) -> tuple[bool, str]:
+    """Verify positive price change and stronger-than-BTC momentum before alerting."""
+    coin_pct = float(analysis["pct_change"])
+    if coin_pct <= 0:
+        return False, f"% thay đổi giá ({coin_pct:+.2f}%) <= 0"
+    if not btc_cmp:
+        return False, "không có dữ liệu BTC benchmark để so sánh"
+
+    btc_pct = float(btc_cmp["btc_pct"])
+    if not (abs(coin_pct) > abs(btc_pct) and coin_pct > btc_pct):
+        return (
+            False,
+            f"không biến động mạnh hơn và tăng vượt BTC (Coin {coin_pct:+.2f}% vs BTC {btc_pct:+.2f}%)",
+        )
+    return True, ""
+
+
 def run_scan_cycle(
     session: requests.Session,
     state: dict[str, Any],
@@ -833,6 +853,11 @@ def run_scan_cycle(
                     analysis["ratio"],
                     format_btc_comparison(btc_cmp),
                 )
+
+                should_send, skip_reason = should_send_telegram_alert(analysis, btc_cmp)
+                if not should_send:
+                    logger.info("Không gửi Telegram cho %s: %s.", symbol, skip_reason)
+                    continue
 
                 if is_in_cooldown(state, symbol, config["cooldown_minutes"]):
                     logger.info("Bỏ qua %s vì đang trong thời gian cooldown.", symbol)

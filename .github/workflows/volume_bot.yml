@@ -37,7 +37,7 @@ jobs:
           BINANCE_MARKET_TYPE: ${{ vars.BINANCE_MARKET_TYPE || 'spot' }}
           TIMEFRAME: ${{ vars.TIMEFRAME || '15m' }}
           VOLUME_MULTIPLIER: ${{ vars.VOLUME_MULTIPLIER || '2.0' }}
-          MIN_CANDLE_VOLUME_USDT: ${{ vars.MIN_CANDLE_VOLUME_USDT || '500000' }}
+          MIN_CANDLE_VOLUME_USDT: ${{ vars.MIN_CANDLE_VOLUME_USDT || '150000' }}
           COOLDOWN_MINUTES: ${{ vars.COOLDOWN_MINUTES || '60' }}
         run: |
           python bot.py --once
