@@ -72,8 +72,8 @@ def load_config() -> dict[str, Any]:
         "min_open_interest_usd": float(os.getenv("MIN_OPEN_INTEREST_USD", "80000000")),
         "coinglass_api_key": os.getenv("COINGLASS_API_KEY", "").strip(),
         "market_type": market_type,
-        "timeframe": os.getenv("TIMEFRAME", "5m").strip(),
-        "volume_multiplier": float(os.getenv("VOLUME_MULTIPLIER", "3.0")),
+        "timeframe": os.getenv("TIMEFRAME", "15m").strip(),
+        "volume_multiplier": float(os.getenv("VOLUME_MULTIPLIER", "2.0")),
         "min_candle_volume_usdt": float(os.getenv("MIN_CANDLE_VOLUME_USDT", "500000")),
         "check_interval_seconds": int(os.getenv("CHECK_INTERVAL_SECONDS", "300")),
         "cooldown_minutes": float(os.getenv("COOLDOWN_MINUTES", "60")),
@@ -373,10 +373,13 @@ def analyze_volume_spike(
             continue
 
         open_price = float(target_candle[1])
+        high_price = float(target_candle[2])
+        low_price = float(target_candle[3])
         close_price = float(target_candle[4])
         quote_vol = float(target_candle[7])
         ratio = quote_vol / avg_quote_vol
         pct_change = ((close_price - open_price) / open_price * 100.0) if open_price > 0 else 0.0
+        range_pct = ((high_price - low_price) / open_price * 100.0) if open_price > 0 else 0.0
 
         is_spike = (
             ratio >= config["volume_multiplier"]
@@ -387,8 +390,11 @@ def analyze_volume_spike(
             "symbol": symbol,
             "candle_label": candle_label,
             "open_price": open_price,
+            "high_price": high_price,
+            "low_price": low_price,
             "close_price": close_price,
             "pct_change": pct_change,
+            "range_pct": range_pct,
             "quote_vol": quote_vol,
             "avg_quote_vol": avg_quote_vol,
             "ratio": ratio,
@@ -529,11 +535,116 @@ def get_open_interest_usd(
     )
 
 
+def fetch_btc_benchmark(
+    session: requests.Session,
+    config: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Fetch the just-closed BTCUSDT candle on the configured timeframe as volatility benchmark."""
+    if config["market_type"] == "futures":
+        url = f"{BINANCE_FUTURES_BASE}/fapi/v1/klines"
+    else:
+        url = f"{BINANCE_SPOT_BASE}/api/v3/klines"
+
+    try:
+        klines = request_json_with_retry(
+            session,
+            url,
+            params={
+                "symbol": "BTCUSDT",
+                "interval": config["timeframe"],
+                "limit": 3,
+            },
+            timeout=15,
+        )
+    except Exception as exc:
+        logger.warning("Không lấy được nến benchmark BTCUSDT: %s", exc)
+        return None
+
+    if not isinstance(klines, list) or len(klines) < 2:
+        logger.warning("Dữ liệu nến benchmark BTCUSDT không đủ.")
+        return None
+
+    closed_candle = klines[-2]
+    open_price = float(closed_candle[1])
+    high_price = float(closed_candle[2])
+    low_price = float(closed_candle[3])
+    close_price = float(closed_candle[4])
+    quote_vol = float(closed_candle[7])
+    pct_change = ((close_price - open_price) / open_price * 100.0) if open_price > 0 else 0.0
+    range_pct = ((high_price - low_price) / open_price * 100.0) if open_price > 0 else 0.0
+
+    return {
+        "symbol": "BTCUSDT",
+        "open_price": open_price,
+        "high_price": high_price,
+        "low_price": low_price,
+        "close_price": close_price,
+        "pct_change": pct_change,
+        "range_pct": range_pct,
+        "quote_vol": quote_vol,
+    }
+
+
+def compare_with_btc(
+    analysis: dict[str, Any],
+    btc_benchmark: dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    """Compare a coin's price change and high-low range against BTCUSDT."""
+    if not btc_benchmark:
+        return None
+
+    coin_pct = float(analysis["pct_change"])
+    btc_pct = float(btc_benchmark["pct_change"])
+    diff_pct = coin_pct - btc_pct
+
+    coin_range = float(analysis.get("range_pct", 0.0))
+    btc_range = float(btc_benchmark.get("range_pct", 0.0))
+    range_ratio = (coin_range / btc_range) if btc_range > 0 else None
+    abs_ratio = (abs(coin_pct) / abs(btc_pct)) if abs(btc_pct) > 0 else None
+
+    is_stronger = abs(coin_pct) >= abs(btc_pct)
+    strength_label = "Biến động mạnh hơn BTC" if is_stronger else "Biến động yếu hơn BTC"
+
+    return {
+        "coin_pct": coin_pct,
+        "btc_pct": btc_pct,
+        "diff_pct": diff_pct,
+        "coin_range": coin_range,
+        "btc_range": btc_range,
+        "range_ratio": range_ratio,
+        "abs_ratio": abs_ratio,
+        "is_stronger": is_stronger,
+        "strength_label": strength_label,
+    }
+
+
+def format_btc_comparison(cmp_info: dict[str, Any] | None, html_mode: bool = False) -> str:
+    """Format BTC comparison summary for logs or Telegram HTML alerts."""
+    if not cmp_info:
+        return "Không có dữ liệu BTC benchmark"
+
+    ratio_part = (
+        f"Biên độ H-L: {cmp_info['coin_range']:.2f}% vs {cmp_info['btc_range']:.2f}% ({cmp_info['range_ratio']:.2f}x)"
+        if cmp_info["range_ratio"] is not None
+        else f"Biên độ H-L: {cmp_info['coin_range']:.2f}% vs {cmp_info['btc_range']:.2f}%"
+    )
+    if html_mode:
+        return (
+            f"Coin {cmp_info['coin_pct']:+.2f}% | BTC {cmp_info['btc_pct']:+.2f}% "
+            f"→ <b>{cmp_info['strength_label']}</b> ({cmp_info['diff_pct']:+.2f}% | {ratio_part})"
+        )
+    return (
+        f"Coin {cmp_info['coin_pct']:+.2f}% | BTC {cmp_info['btc_pct']:+.2f}% "
+        f"→ {cmp_info['strength_label']} ({cmp_info['diff_pct']:+.2f}% | {ratio_part})"
+    )
+
+
 def build_telegram_message(
     coin: dict[str, Any],
     analysis: dict[str, Any],
     oi_info: dict[str, Any],
     config: dict[str, Any],
+    btc_cmp: dict[str, Any] | None = None,
 ) -> str:
     """Build HTML-formatted Telegram alert message."""
     symbol = html.escape(coin["symbol"])
@@ -563,10 +674,17 @@ def build_telegram_message(
         oi_parts.append(f"[{' | '.join(extra_changes)}]")
     oi_line = " ".join(oi_parts)
 
+    btc_line = (
+        f"⚖️ <b>So với BTC:</b> {format_btc_comparison(btc_cmp, html_mode=True)}\n"
+        if btc_cmp
+        else ""
+    )
+
     return (
         f"🚨 <b>CẢNH BÁO KÍCH VOLUME: #{symbol}</b>\n\n"
         f"{trend_emoji} <b>Giá hiện tại:</b> {format_price(analysis['close_price'])} "
         f"(<b>{sign}{pct:.2f}%</b>)\n"
+        f"{btc_line}"
         f"💰 <b>Market Cap:</b> {format_market_cap(coin['market_cap'])}\n"
         f"📈 <b>Open Interest (OI):</b> {oi_line}\n"
         f"📊 <b>Khung thời gian:</b> {html.escape(config['timeframe'])} ({analysis['candle_label']})\n"
@@ -637,6 +755,17 @@ def run_scan_cycle(
         f"{config['min_market_cap_usd']:,.0f}",
     )
 
+    btc_benchmark = fetch_btc_benchmark(session, config)
+    if btc_benchmark:
+        logger.info(
+            "BTC Benchmark (%s - nến vừa đóng): Giá %s | Thay đổi: %+.2f%% | Biên độ H-L: %.2f%% | Vol: %s USDT",
+            config["timeframe"],
+            format_price(btc_benchmark["close_price"]),
+            btc_benchmark["pct_change"],
+            btc_benchmark["range_pct"],
+            f"{btc_benchmark['quote_vol']:,.0f}",
+        )
+
     if test_mode and matched_coins:
         preview = ", ".join(
             f"{c['symbol']} ({format_market_cap(c['market_cap'])})" for c in matched_coins[:15]
@@ -654,10 +783,19 @@ def run_scan_cycle(
             if not analysis:
                 continue
 
+            btc_cmp = compare_with_btc(analysis, btc_benchmark)
+
             oi_info: dict[str, Any] | None = None
             if test_mode and idx <= 10:
                 oi_info = get_open_interest_usd(session, coin, analysis["close_price"], config)
-                sample_results.append({**analysis, "market_cap": coin["market_cap"], "oi": oi_info})
+                sample_results.append(
+                    {
+                        **analysis,
+                        "market_cap": coin["market_cap"],
+                        "oi": oi_info,
+                        "btc_cmp": btc_cmp,
+                    }
+                )
 
             if analysis["is_spike"]:
                 spikes_found += 1
@@ -667,17 +805,25 @@ def run_scan_cycle(
                 oi_usd = oi_info["open_interest_usd"]
                 if oi_usd < config["min_open_interest_usd"]:
                     logger.info(
-                        "Volume Spike %s (Gấp %.2fx) nhưng OI %s < ngưỡng %s — bỏ qua.",
+                        "Volume Spike %s (Gấp %.2fx) nhưng OI %s < ngưỡng %s — bỏ qua. | So với BTC: %s",
                         symbol,
                         analysis["ratio"],
                         format_market_cap(oi_usd),
                         format_market_cap(config["min_open_interest_usd"]),
+                        format_btc_comparison(btc_cmp),
                     )
                     continue
 
-                passed_all_filters.append({**analysis, "market_cap": coin["market_cap"], "oi": oi_info})
+                passed_all_filters.append(
+                    {
+                        **analysis,
+                        "market_cap": coin["market_cap"],
+                        "oi": oi_info,
+                        "btc_cmp": btc_cmp,
+                    }
+                )
                 logger.info(
-                    "ĐẠT ĐỦ 3 BỘ LỌC: %s | MCap: %s | OI: %s (%s) | Vol: %s USDT | TB20: %s USDT | Gấp %.2fx",
+                    "ĐẠT ĐỦ 3 BỘ LỌC: %s | MCap: %s | OI: %s (%s) | Vol: %s USDT | TB20: %s USDT | Gấp %.2fx | So với BTC: %s",
                     symbol,
                     format_market_cap(coin["market_cap"]),
                     format_market_cap(oi_usd),
@@ -685,13 +831,14 @@ def run_scan_cycle(
                     f"{analysis['quote_vol']:,.0f}",
                     f"{analysis['avg_quote_vol']:,.0f}",
                     analysis["ratio"],
+                    format_btc_comparison(btc_cmp),
                 )
 
                 if is_in_cooldown(state, symbol, config["cooldown_minutes"]):
                     logger.info("Bỏ qua %s vì đang trong thời gian cooldown.", symbol)
                     continue
 
-                msg = build_telegram_message(coin, analysis, oi_info, config)
+                msg = build_telegram_message(coin, analysis, oi_info, config, btc_cmp=btc_cmp)
                 sent = send_telegram_alert(
                     session,
                     config["telegram_token"],
@@ -710,11 +857,12 @@ def run_scan_cycle(
         time.sleep(config["request_delay_seconds"])
 
     if test_mode and sample_results:
-        logger.info("--- Kết quả kiểm tra mẫu (10 coin đầu: MCap + OI + Volume) ---")
+        logger.info("--- Kết quả kiểm tra mẫu (10 coin đầu: MCap + OI + Volume + So với BTC) ---")
         for item in sample_results:
             oi_val = format_market_cap(item["oi"]["open_interest_usd"])
+            btc_cmp_str = format_btc_comparison(item.get("btc_cmp"))
             logger.info(
-                "  %-12s | MCap: %8s | OI: %8s | Vol: %11s USDT | TB20: %11s USDT | Tỉ lệ: %5.2fx | Giá: %s (%+.2f%%)",
+                "  %-12s | MCap: %8s | OI: %8s | Vol: %11s USDT | TB20: %11s USDT | Tỉ lệ: %5.2fx | Giá: %s (%+.2f%%) | %s",
                 item["symbol"],
                 format_market_cap(item["market_cap"]),
                 oi_val,
@@ -723,6 +871,7 @@ def run_scan_cycle(
                 item["ratio"],
                 format_price(item["close_price"]),
                 item["pct_change"],
+                btc_cmp_str,
             )
 
     logger.info(
