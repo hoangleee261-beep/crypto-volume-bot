@@ -26,7 +26,15 @@ COINGLASS_OI_EXCHANGE_LIST_URL = (
 BINANCE_SPOT_BASE = "https://data-api.binance.vision"
 BINANCE_SPOT_FALLBACK = "https://api.binance.com"
 BINANCE_FUTURES_BASE = "https://fapi.binance.com"
+BINANCE_OI_HIST_URL = "https://fapi.binance.com/futures/data/openInterestHist"
 OKX_OI_URL = "https://www.okx.com/api/v5/public/open-interest"
+OKX_INSTRUMENTS_URL = "https://www.okx.com/api/v5/public/instruments"
+OKX_CANDLES_URL = "https://www.okx.com/api/v5/market/candles"
+OKX_OI_VOL_HIST_URL = "https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-volume"
+
+LOW_CAP_MIN_USD = 5_000_000.0
+LOW_CAP_MOVE_PCT = 8.0
+LOW_CAP_VOL_MULTIPLIER = 2.0
 
 STABLECOIN_SYMBOLS = {
     "USDT",
@@ -85,7 +93,8 @@ def load_state() -> dict[str, Any]:
     """Load persisted cooldowns and cached market cap data from state.json."""
     default_state: dict[str, Any] = {
         "cooldowns": {},
-        "market_cap_cache": {"updated_at": 0, "coins": {}},
+        "market_cap_cache": {"updated_at": 0, "min_market_cap_usd": LOW_CAP_MIN_USD, "coins": {}},
+        "oi_snapshots": {},
     }
     if not STATE_FILE.exists():
         return default_state
@@ -95,7 +104,11 @@ def load_state() -> dict[str, Any]:
         if not isinstance(data, dict):
             return default_state
         data.setdefault("cooldowns", {})
-        data.setdefault("market_cap_cache", {"updated_at": 0, "coins": {}})
+        data.setdefault(
+            "market_cap_cache",
+            {"updated_at": 0, "min_market_cap_usd": LOW_CAP_MIN_USD, "coins": {}},
+        )
+        data.setdefault("oi_snapshots", {})
         return data
     except (json.JSONDecodeError, OSError) as exc:
         logger.warning("Không đọc được state.json (%s), dùng state mặc định.", exc)
@@ -238,9 +251,16 @@ def get_market_cap_coins(
     cache = state.get("market_cap_cache", {})
     updated_at = float(cache.get("updated_at", 0))
     cached_coins = cache.get("coins", {})
+    fetch_min_mcap = min(float(config["min_market_cap_usd"]), LOW_CAP_MIN_USD)
+    cached_min_mcap = float(cache.get("min_market_cap_usd", config["min_market_cap_usd"]))
     refresh_seconds = config["market_cap_refresh_hours"] * 3600
 
-    if not force_refresh and cached_coins and (time.time() - updated_at) < refresh_seconds:
+    if (
+        not force_refresh
+        and cached_coins
+        and cached_min_mcap <= fetch_min_mcap
+        and (time.time() - updated_at) < refresh_seconds
+    ):
         age_hours = (time.time() - updated_at) / 3600
         logger.info(
             "Dùng cache Market Cap (%d coin, cập nhật %.1f giờ trước).",
@@ -250,10 +270,11 @@ def get_market_cap_coins(
         return cached_coins
 
     try:
-        fresh_coins = fetch_coingecko_market_caps(session, config["min_market_cap_usd"])
+        fresh_coins = fetch_coingecko_market_caps(session, fetch_min_mcap)
         if fresh_coins:
             state["market_cap_cache"] = {
                 "updated_at": time.time(),
+                "min_market_cap_usd": fetch_min_mcap,
                 "coins": fresh_coins,
             }
             save_state(state)
@@ -755,6 +776,413 @@ def should_send_telegram_alert(
     return True, ""
 
 
+def fetch_futures_available_bases(session: requests.Session) -> tuple[set[str], set[str]]:
+    """Return active USDT perpetual base assets on Binance Futures and OKX SWAP."""
+    binance_bases: set[str] = set()
+    okx_bases: set[str] = set()
+
+    try:
+        resp = session.get(f"{BINANCE_FUTURES_BASE}/fapi/v1/exchangeInfo", timeout=15)
+        if resp.status_code == 200:
+            for sym_info in resp.json().get("symbols", []):
+                if (
+                    sym_info.get("status") == "TRADING"
+                    and sym_info.get("quoteAsset") == "USDT"
+                    and sym_info.get("contractType") == "PERPETUAL"
+                ):
+                    base = sym_info.get("baseAsset", "").upper()
+                    if base:
+                        binance_bases.add(base)
+                        if base.startswith("1000"):
+                            binance_bases.add(base[4:])
+    except requests.RequestException as exc:
+        logger.warning("Không lấy được danh sách Binance Futures (%s), dùng fallback OKX.", exc)
+
+    try:
+        resp = session.get(OKX_INSTRUMENTS_URL, params={"instType": "SWAP"}, timeout=15)
+        if resp.status_code == 200:
+            for item in resp.json().get("data", []):
+                if item.get("state") == "live" and str(item.get("instId", "")).endswith("-USDT-SWAP"):
+                    base = str(item.get("ctValCcy") or item.get("instId", "").split("-")[0]).upper()
+                    if base:
+                        okx_bases.add(base)
+    except requests.RequestException as exc:
+        logger.warning("Không lấy được danh sách OKX SWAP (%s).", exc)
+
+    return binance_bases, okx_bases
+
+
+def fetch_okx_5m_klines(
+    session: requests.Session,
+    base_asset: str,
+    limit: int = 25,
+) -> list[list[Any]]:
+    """Fetch 5m candles from OKX SWAP and normalize to Binance kline column positions."""
+    clean_base = base_asset[4:] if base_asset.startswith("1000") else base_asset
+    resp = session.get(
+        OKX_CANDLES_URL,
+        params={"instId": f"{clean_base}-USDT-SWAP", "bar": "5m", "limit": limit},
+        timeout=12,
+    )
+    if resp.status_code != 200:
+        return []
+    rows = resp.json().get("data", [])
+    if not rows:
+        return []
+
+    # OKX returns newest-first: [ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm]
+    normalized: list[list[Any]] = []
+    for r in reversed(rows):
+        quote_vol = r[7] if len(r) > 7 else 0
+        normalized.append([r[0], r[1], r[2], r[3], r[4], r[5], 0, quote_vol])
+    return normalized
+
+
+def analyze_low_cap_5m(
+    session: requests.Session,
+    symbol: str,
+    base_asset: str,
+    has_binance_spot: bool,
+    has_binance_fut: bool,
+    has_okx_swap: bool,
+) -> dict[str, Any] | None:
+    """Scan the 3 most recent closed 5m candles for >=8% move/range and >=2.0x volume."""
+    klines: list[list[Any]] = []
+    kline_source = ""
+
+    if has_binance_spot:
+        try:
+            data = request_json_with_retry(
+                session,
+                f"{BINANCE_SPOT_BASE}/api/v3/klines",
+                params={"symbol": symbol, "interval": "5m", "limit": 25},
+                timeout=12,
+                max_retries=2,
+            )
+            if isinstance(data, list) and len(data) >= 22:
+                klines = data
+                kline_source = "Binance Spot"
+        except Exception:
+            pass
+
+    if not klines and has_binance_fut:
+        try:
+            resp = session.get(
+                f"{BINANCE_FUTURES_BASE}/fapi/v1/klines",
+                params={"symbol": symbol, "interval": "5m", "limit": 25},
+                timeout=10,
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                if isinstance(data, list) and len(data) >= 22:
+                    klines = data
+                    kline_source = "Binance Futures"
+        except requests.RequestException:
+            pass
+
+    if not klines and has_okx_swap:
+        try:
+            data = fetch_okx_5m_klines(session, base_asset, limit=25)
+            if len(data) >= 22:
+                klines = data
+                kline_source = "OKX SWAP"
+        except requests.RequestException:
+            pass
+
+    if len(klines) < 22:
+        return None
+
+    # Check up to 3 most recent closed candles: klines[-2], klines[-3], klines[-4]
+    max_offsets = min(3, len(klines) - 21)
+    for offset in range(1, max_offsets + 1):
+        idx = -1 - offset
+        target_candle = klines[idx]
+        baseline_candles = klines[idx - 20 : idx]
+        if len(baseline_candles) < 20:
+            continue
+
+        avg_quote_vol = sum(float(c[7]) for c in baseline_candles) / 20.0
+        if avg_quote_vol <= 0:
+            continue
+
+        open_price = float(target_candle[1])
+        high_price = float(target_candle[2])
+        low_price = float(target_candle[3])
+        close_price = float(target_candle[4])
+        quote_vol = float(target_candle[7])
+        if open_price <= 0:
+            continue
+
+        pct_change = (close_price - open_price) / open_price * 100.0
+        range_pct = (high_price - low_price) / open_price * 100.0
+        ratio = quote_vol / avg_quote_vol
+
+        if (abs(pct_change) >= LOW_CAP_MOVE_PCT or range_pct >= LOW_CAP_MOVE_PCT) and ratio >= LOW_CAP_VOL_MULTIPLIER:
+            return {
+                "symbol": symbol,
+                "candle_ago": offset,
+                "kline_source": kline_source,
+                "open_price": open_price,
+                "high_price": high_price,
+                "low_price": low_price,
+                "close_price": close_price,
+                "pct_change": pct_change,
+                "range_pct": range_pct,
+                "quote_vol": quote_vol,
+                "avg_quote_vol": avg_quote_vol,
+                "ratio": ratio,
+            }
+    return None
+
+
+def get_oi_change_5m(
+    session: requests.Session,
+    symbol: str,
+    base_asset: str,
+    price: float,
+    state: dict[str, Any],
+) -> dict[str, Any]:
+    """Fetch 5m OI change % via Binance openInterestHist, OKX OI history, or state.json snapshots."""
+    clean_base = base_asset[4:] if base_asset.startswith("1000") else base_asset
+    fut_candidates = [symbol]
+    if not base_asset.startswith("1000"):
+        fut_candidates.append(f"1000{symbol}")
+
+    # 1) Try Binance Futures openInterestHist (5m)
+    for fut_sym in fut_candidates:
+        try:
+            resp = session.get(
+                BINANCE_OI_HIST_URL,
+                params={"symbol": fut_sym, "period": "5m", "limit": 4},
+                timeout=10,
+            )
+            if resp.status_code == 200:
+                rows = resp.json()
+                if isinstance(rows, list) and len(rows) >= 2:
+                    prev_oi = float(rows[-2].get("sumOpenInterestValue", 0) or 0)
+                    curr_oi = float(rows[-1].get("sumOpenInterestValue", 0) or 0)
+                    if prev_oi > 0 and curr_oi > 0:
+                        oi_change_pct = (curr_oi - prev_oi) / prev_oi * 100.0
+                        state.setdefault("oi_snapshots", {})[symbol] = {
+                            "oi_usd": curr_oi,
+                            "ts": time.time(),
+                        }
+                        save_state(state)
+                        return {
+                            "open_interest_usd": curr_oi,
+                            "oi_change_pct": oi_change_pct,
+                            "source": "Binance Futures 5m Hist",
+                        }
+        except requests.RequestException:
+            continue
+
+    # 2) Try OKX Public 5m Open Interest History
+    try:
+        resp = session.get(
+            OKX_OI_VOL_HIST_URL,
+            params={"ccy": clean_base, "period": "5m"},
+            timeout=10,
+        )
+        if resp.status_code == 200:
+            rows = resp.json().get("data", [])
+            if isinstance(rows, list) and len(rows) >= 2:
+                curr_oi = float(rows[0][1] or 0)
+                prev_oi = float(rows[1][1] or 0)
+                if prev_oi > 0 and curr_oi > 0:
+                    oi_change_pct = (curr_oi - prev_oi) / prev_oi * 100.0
+                    state.setdefault("oi_snapshots", {})[symbol] = {
+                        "oi_usd": curr_oi,
+                        "ts": time.time(),
+                    }
+                    save_state(state)
+                    return {
+                        "open_interest_usd": curr_oi,
+                        "oi_change_pct": oi_change_pct,
+                        "source": "OKX 5m Hist",
+                    }
+    except requests.RequestException:
+        pass
+
+    # 3) Fallback: Current OI (Binance/OKX) compared against state.json snapshot
+    curr_info = fetch_open_interest_binance(session, symbol, base_asset, price)
+    curr_oi = float(curr_info.get("open_interest_usd", 0) or 0)
+    snapshots = state.setdefault("oi_snapshots", {})
+    prev_snap = snapshots.get(symbol)
+    oi_change_pct: float | None = None
+    if curr_oi > 0:
+        if isinstance(prev_snap, dict) and float(prev_snap.get("oi_usd", 0)) > 0:
+            prev_oi = float(prev_snap["oi_usd"])
+            oi_change_pct = (curr_oi - prev_oi) / prev_oi * 100.0
+        snapshots[symbol] = {"oi_usd": curr_oi, "ts": time.time()}
+        save_state(state)
+
+    return {
+        "open_interest_usd": curr_oi,
+        "oi_change_pct": oi_change_pct,
+        "source": f"{curr_info['source']} (Snapshot)",
+    }
+
+
+def build_low_cap_telegram_message(
+    coin: dict[str, Any],
+    analysis: dict[str, Any],
+    oi_info: dict[str, Any],
+) -> str:
+    """Build HTML-formatted Telegram alert message for Low-Cap 5m volatility + OI spike."""
+    symbol = html.escape(coin["symbol"])
+    pct = analysis["pct_change"]
+    trend_emoji = "🟢" if pct >= 0 else "🔴"
+    sign = "+" if pct >= 0 else ""
+    oi_chg = oi_info["oi_change_pct"]
+    now_str = datetime.now(VN_TZ).strftime("%H:%M:%S %d/%m/%Y (UTC+7)")
+
+    base = coin["base_asset"]
+    tv_url = f"https://www.tradingview.com/chart/?symbol=BINANCE:{symbol}"
+    binance_url = f"https://www.binance.com/en/trade/{base}_USDT"
+
+    return (
+        f"🚨 <b>[LOW-CAP 5m] BIẾN ĐỘNG MẠNH + OI TĂNG: #{symbol}</b>\n\n"
+        f"{trend_emoji} <b>Giá hiện tại:</b> {format_price(analysis['close_price'])} "
+        f"(<b>{sign}{pct:.2f}%</b>)\n"
+        f"📏 <b>Biên độ H-L (5m):</b> {analysis['range_pct']:.2f}% (nến -{analysis['candle_ago']})\n"
+        f"💰 <b>Market Cap:</b> {format_market_cap(coin['market_cap'])}\n"
+        f"📈 <b>OI tăng (5m):</b> <b>{oi_chg:+.2f}%</b> "
+        f"({format_market_cap(oi_info['open_interest_usd'])} - {html.escape(oi_info['source'])})\n"
+        f"🔥 <b>Volume nến 5m:</b> {analysis['quote_vol']:,.0f} USDT "
+        f"(<b>Gấp {analysis['ratio']:.2f}x trung bình</b>)\n"
+        f"⏰ <b>Thời gian:</b> {now_str}\n\n"
+        f"🔗 <a href=\"{tv_url}\">Mở biểu đồ TradingView</a> | "
+        f"<a href=\"{binance_url}\">Giao dịch Binance</a>"
+    )
+
+
+def run_low_cap_scan_cycle(
+    session: requests.Session,
+    state: dict[str, Any],
+    config: dict[str, Any],
+    mcap_coins: dict[str, dict[str, Any]],
+    binance_spot_pairs: list[dict[str, str]],
+    test_mode: bool = False,
+) -> None:
+    """Secondary scan for $5M-$100M coins with Futures, >=8% 5m move/range, >=2x vol, and OI > 0%."""
+    low_cap_coins = {
+        sym: meta
+        for sym, meta in mcap_coins.items()
+        if LOW_CAP_MIN_USD <= meta["market_cap"] < config["min_market_cap_usd"]
+    }
+    if not low_cap_coins:
+        logger.info("[LOW-CAP 5m] Không có coin nào trong vùng $5M - $100M.")
+        return
+
+    binance_fut_bases, okx_swap_bases = fetch_futures_available_bases(session)
+    spot_map = {p["base_asset"]: p["symbol"] for p in binance_spot_pairs}
+
+    candidates: list[dict[str, Any]] = []
+    for base, meta in low_cap_coins.items():
+        has_spot = base in spot_map
+        has_fut = base in binance_fut_bases
+        has_okx = base in okx_swap_bases
+        if not (has_fut or has_okx):
+            continue
+        if not (has_spot or has_fut or has_okx):
+            continue
+        candidates.append(
+            {
+                "symbol": spot_map.get(base, f"{base}USDT"),
+                "base_asset": base,
+                "name": meta["name"],
+                "market_cap": meta["market_cap"],
+                "has_spot": has_spot,
+                "has_fut": has_fut,
+                "has_okx": has_okx,
+            }
+        )
+
+    candidates.sort(key=lambda x: x["market_cap"], reverse=True)
+    logger.info(
+        "[LOW-CAP 5m] Bắt đầu quét %d coin ($5M <= MCap < $100M) có hợp đồng Futures (Binance/OKX)...",
+        len(candidates),
+    )
+
+    matched_vol_price = 0
+    sent_count = 0
+    for coin in candidates:
+        symbol = coin["symbol"]
+        try:
+            analysis = analyze_low_cap_5m(
+                session,
+                symbol,
+                coin["base_asset"],
+                coin["has_spot"],
+                coin["has_fut"],
+                coin["has_okx"],
+            )
+            if not analysis:
+                time.sleep(config["request_delay_seconds"])
+                continue
+
+            matched_vol_price += 1
+            oi_info = get_oi_change_5m(
+                session,
+                symbol,
+                coin["base_asset"],
+                analysis["close_price"],
+                state,
+            )
+            oi_chg = oi_info.get("oi_change_pct")
+
+            logger.info(
+                "[LOW-CAP 5m] ĐẠT BIẾN ĐỘNG + VOL: %s | MCap: %s | Giá: %s (%+.2f%%) | H-L: %.2f%% | Vol: %.2fx (%s) | OI: %s (%s)",
+                symbol,
+                format_market_cap(coin["market_cap"]),
+                format_price(analysis["close_price"]),
+                analysis["pct_change"],
+                analysis["range_pct"],
+                analysis["ratio"],
+                analysis["kline_source"],
+                f"{oi_chg:+.2f}%" if oi_chg is not None else "N/A",
+                oi_info["source"],
+            )
+
+            if oi_chg is None or oi_chg <= 0:
+                logger.info(
+                    "[LOW-CAP 5m] Không gửi Telegram cho %s: OI không tăng đồng pha (%s).",
+                    symbol,
+                    f"{oi_chg:+.2f}%" if oi_chg is not None else "chưa đủ dữ liệu lịch sử",
+                )
+                continue
+
+            cooldown_key = f"LOWCAP:{symbol}"
+            if is_in_cooldown(state, cooldown_key, config["cooldown_minutes"]):
+                logger.info("[LOW-CAP 5m] Bỏ qua %s vì đang trong cooldown 60 phút.", symbol)
+                continue
+
+            msg = build_low_cap_telegram_message(coin, analysis, oi_info)
+            sent = send_telegram_alert(
+                session,
+                config["telegram_token"],
+                config["telegram_chat_id"],
+                msg,
+            )
+            if sent:
+                state["cooldowns"][cooldown_key] = time.time()
+                save_state(state)
+                sent_count += 1
+                logger.info("[LOW-CAP 5m] Đã gửi cảnh báo Telegram cho %s.", symbol)
+            elif test_mode:
+                logger.info("[LOW-CAP 5m] Nội dung cảnh báo mẫu cho %s:\n%s", symbol, msg)
+        except Exception as exc:
+            logger.warning("[LOW-CAP 5m] Lỗi khi kiểm tra %s: %s", symbol, exc)
+
+        time.sleep(config["request_delay_seconds"])
+
+    logger.info(
+        "[LOW-CAP 5m] Hoàn tất: %d coin biến động >= 8%% + Vol >= 2.0x, %d cảnh báo đã gửi Telegram.",
+        matched_vol_price,
+        sent_count,
+    )
+
+
 def run_scan_cycle(
     session: requests.Session,
     state: dict[str, Any],
@@ -767,7 +1195,13 @@ def run_scan_cycle(
         logger.error("Không có dữ liệu coin từ CoinGecko. Bỏ qua chu kỳ này.")
         return
 
-    matched_coins = match_coins_with_binance(session, mcap_coins, config["market_type"])
+    large_cap_coins = {
+        sym: meta
+        for sym, meta in mcap_coins.items()
+        if meta["market_cap"] >= config["min_market_cap_usd"]
+    }
+    binance_spot_pairs = fetch_binance_usdt_pairs(session, config["market_type"])
+    matched_coins = match_coins_with_binance(session, large_cap_coins, config["market_type"])
     logger.info(
         "Đối chiếu sàn Binance (%s): tìm thấy %d cặp USDT có Market Cap >= $%s.",
         config["market_type"].upper(),
@@ -905,6 +1339,20 @@ def run_scan_cycle(
         len(passed_all_filters),
         format_market_cap(config["min_market_cap_usd"]),
         format_market_cap(config["min_open_interest_usd"]),
+    )
+
+    spot_pairs_for_lowcap = (
+        binance_spot_pairs
+        if config["market_type"] == "spot"
+        else fetch_binance_usdt_pairs(session, "spot")
+    )
+    run_low_cap_scan_cycle(
+        session,
+        state,
+        config,
+        mcap_coins,
+        spot_pairs_for_lowcap,
+        test_mode=test_mode,
     )
 
 
