@@ -673,6 +673,7 @@ def build_telegram_message(
     symbol = html.escape(coin["symbol"])
     pct = analysis["pct_change"]
     trend_emoji = "🟢" if pct >= 0 else "🔴"
+    direction_label = "🟢 TĂNG" if pct >= 0 else "🔴 GIẢM"
     sign = "+" if pct >= 0 else ""
 
     market_type = config["market_type"]
@@ -704,7 +705,7 @@ def build_telegram_message(
     )
 
     return (
-        f"🚨 <b>CẢNH BÁO KÍCH VOLUME: #{symbol}</b>\n\n"
+        f"🚨 <b>CẢNH BÁO KÍCH VOLUME ({direction_label}): #{symbol}</b>\n\n"
         f"{trend_emoji} <b>Giá hiện tại:</b> {format_price(analysis['close_price'])} "
         f"(<b>{sign}{pct:.2f}%</b>)\n"
         f"{btc_line}"
@@ -762,18 +763,16 @@ def should_send_telegram_alert(
     analysis: dict[str, Any],
     btc_cmp: dict[str, Any] | None,
 ) -> tuple[bool, str]:
-    """Verify positive price change and stronger-than-BTC momentum before alerting."""
-    coin_pct = float(analysis["pct_change"])
-    if coin_pct <= 0:
-        return False, f"% thay đổi giá ({coin_pct:+.2f}%) <= 0"
+    """Verify stronger-than-BTC absolute price movement (up or down) before alerting."""
     if not btc_cmp:
         return False, "không có dữ liệu BTC benchmark để so sánh"
 
+    coin_pct = float(analysis["pct_change"])
     btc_pct = float(btc_cmp["btc_pct"])
-    if not (abs(coin_pct) > abs(btc_pct) and coin_pct > btc_pct):
+    if abs(coin_pct) <= abs(btc_pct):
         return (
             False,
-            f"không biến động mạnh hơn và tăng vượt BTC (Coin {coin_pct:+.2f}% vs BTC {btc_pct:+.2f}%)",
+            f"không biến động mạnh hơn BTC (|Coin| {abs(coin_pct):.2f}% <= |BTC| {abs(btc_pct):.2f}%)",
         )
     return True, ""
 
@@ -1034,6 +1033,7 @@ def build_low_cap_telegram_message(
     symbol = html.escape(coin["symbol"])
     pct = analysis["pct_change"]
     trend_emoji = "🟢" if pct >= 0 else "🔴"
+    direction_label = "🟢 BUMP" if pct >= 0 else "🔴 DUMP"
     sign = "+" if pct >= 0 else ""
     oi_chg = oi_info["oi_change_pct"]
     now_str = datetime.now(VN_TZ).strftime("%H:%M:%S %d/%m/%Y (UTC+7)")
@@ -1043,7 +1043,7 @@ def build_low_cap_telegram_message(
     binance_url = f"https://www.binance.com/en/trade/{base}_USDT"
 
     return (
-        f"🚨 <b>[LOW-CAP 5m] BIẾN ĐỘNG MẠNH + OI TĂNG: #{symbol}</b>\n\n"
+        f"🚨 <b>[LOW-CAP 5m] {direction_label} + OI TĂNG: #{symbol}</b>\n\n"
         f"{trend_emoji} <b>Giá hiện tại:</b> {format_price(analysis['close_price'])} "
         f"(<b>{sign}{pct:.2f}%</b>)\n"
         f"📏 <b>Biên độ H-L (5m):</b> {analysis['range_pct']:.2f}% (nến -{analysis['candle_ago']})\n"
