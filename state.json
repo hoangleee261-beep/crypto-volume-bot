@@ -6965,7 +6965,12 @@
     "AEVOUSDT": {
       "oi_usd": 296064.0499,
       "ts": 1798379795.843552
+    },
+    "PIPPINUSDT": {
+      "oi_usd": 1412849.4043,
+      "ts": 1798381199.7892766
     }
   },
-  "last_update_id": 0
+  "last_update_id": 0,
+  "last_btc_m5_alert_ts": 0
 }
