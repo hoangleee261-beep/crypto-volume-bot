@@ -37,6 +37,9 @@ LOW_CAP_MIN_GAIN_PCT = 1.5
 LOW_CAP_MAX_GAIN_PCT = 5.0
 LOW_CAP_VOL_MULTIPLIER = 2.0
 
+# Ngưỡng cảnh báo riêng cho BTC khung M5 (đơn vị: USD)
+BTC_M5_ALERT_THRESHOLD_USD = 200.0
+
 STABLECOIN_SYMBOLS = {
     "USDT",
     "USDC",
@@ -97,6 +100,7 @@ def load_state() -> dict[str, Any]:
         "market_cap_cache": {"updated_at": 0, "min_market_cap_usd": LOW_CAP_MIN_USD, "coins": {}},
         "oi_snapshots": {},
         "last_update_id": 0,
+        "last_btc_m5_alert_ts": 0,
     }
     if not STATE_FILE.exists():
         return default_state
@@ -112,6 +116,7 @@ def load_state() -> dict[str, Any]:
         )
         data.setdefault("oi_snapshots", {})
         data.setdefault("last_update_id", 0)
+        data.setdefault("last_btc_m5_alert_ts", 0)
         return data
     except (json.JSONDecodeError, OSError) as exc:
         logger.warning("Không đọc được state.json (%s), dùng state mặc định.", exc)
@@ -226,7 +231,6 @@ def fetch_coingecko_market_caps(
             if not symbol or symbol in STABLECOIN_SYMBOLS:
                 continue
 
-            # CoinGecko is sorted desc by market_cap; keep highest-mcap coin per symbol
             if symbol not in coins:
                 coins[symbol] = {
                     "id": item.get("id", ""),
@@ -338,7 +342,6 @@ def match_coins_with_binance(
     for pair in binance_pairs:
         base = pair["base_asset"]
         coin_meta = mcap_coins.get(base)
-        # Support Futures 1000x meme contracts like 1000PEPEUSDT -> PEPE
         if not coin_meta and base.startswith("1000"):
             coin_meta = mcap_coins.get(base[4:])
 
@@ -383,8 +386,6 @@ def analyze_volume_spike(
     if not isinstance(klines, list) or len(klines) < 22:
         return None
 
-    # Compare current forming candle (klines[-1]) against prior 20 closed candles (klines[-21:-1])
-    # and also check just-closed candle (klines[-2]) against prior 20 closed candles (klines[-22:-2]).
     candidates = [
         ("Nến hiện tại", klines[-1], klines[-21:-1]),
         ("Nến vừa đóng", klines[-2], klines[-22:-2]),
@@ -511,7 +512,6 @@ def fetch_open_interest_binance(
         except requests.RequestException:
             continue
 
-    # Fallback to OKX Public Perpetual OI (works globally, including GitHub Actions US IPs)
     clean_base = base_asset[4:] if base_asset.startswith("1000") else base_asset
     try:
         resp = session.get(
@@ -607,6 +607,101 @@ def fetch_btc_benchmark(
         "range_pct": range_pct,
         "quote_vol": quote_vol,
     }
+
+
+def check_btc_m5_alert(
+    session: requests.Session,
+    state: dict[str, Any],
+    config: dict[str, Any],
+    test_mode: bool = False,
+) -> None:
+    """Alert Telegram immediately when BTCUSDT 5m candle moves >= 200 USD (range or body)."""
+    if config["market_type"] == "futures":
+        url = f"{BINANCE_FUTURES_BASE}/fapi/v1/klines"
+    else:
+        url = f"{BINANCE_SPOT_BASE}/api/v3/klines"
+
+    try:
+        klines = request_json_with_retry(
+            session,
+            url,
+            params={
+                "symbol": "BTCUSDT",
+                "interval": "5m",
+                "limit": 3,
+            },
+            timeout=15,
+        )
+    except Exception as exc:
+        logger.warning("[BTC M5] Không lấy được nến 5m BTCUSDT: %s", exc)
+        return
+
+    if not isinstance(klines, list) or len(klines) < 2:
+        return
+
+    last_alert_ts = int(state.get("last_btc_m5_alert_ts", 0) or 0)
+    # Kiểm tra cả nến đang chạy (klines[-1]) và nến vừa đóng (klines[-2])
+    candidates = [
+        ("Nến M5 đang chạy", klines[-1]),
+        ("Nến M5 vừa đóng", klines[-2]),
+    ]
+
+    for candle_label, kline in candidates:
+        open_ts = int(kline[0])
+        open_price = float(kline[1])
+        high_price = float(kline[2])
+        low_price = float(kline[3])
+        close_price = float(kline[4])
+
+        candle_range = high_price - low_price
+        body_diff = close_price - open_price
+        pct_change = (body_diff / open_price * 100.0) if open_price > 0 else 0.0
+
+        if candle_range >= BTC_M5_ALERT_THRESHOLD_USD or abs(body_diff) >= BTC_M5_ALERT_THRESHOLD_USD:
+            if open_ts == last_alert_ts:
+                logger.info(
+                    "[BTC M5] Đã gửi cảnh báo cho cây nến này trước đó (open_ts=%d), bỏ qua tránh spam.",
+                    open_ts,
+                )
+                return
+
+            direction = "🟢 TĂNG" if body_diff >= 0 else "🔴 GIẢM"
+            now_str = datetime.now(VN_TZ).strftime("%H:%M:%S %d/%m/%Y (UTC+7)")
+            tv_url = "https://www.tradingview.com/chart/?symbol=BINANCE:BTCUSDT"
+            binance_url = "https://www.binance.com/en/trade/BTC_USDT"
+
+            msg = (
+                f"🚨 <b>CẢNH BÁO BIẾN ĐỘNG BTC M5 ({direction})</b>\n\n"
+                f"📊 <b>Trạng thái:</b> {candle_label}\n"
+                f"💰 <b>Giá hiện tại:</b> {format_price(close_price)} (<b>{pct_change:+.2f}%</b>)\n"
+                f"📏 <b>Biên độ nến (High - Low):</b> <b>${candle_range:,.1f}</b>\n"
+                f"⚡ <b>Thân nến (Close - Open):</b> <b>{body_diff:+,.1f}$</b>\n"
+                f"⏰ <b>Thời gian:</b> {now_str}\n\n"
+                f"🔗 <a href=\"{tv_url}\">Mở biểu đồ TradingView</a> | "
+                f"<a href=\"{binance_url}\">Giao dịch Binance</a>"
+            )
+            sent = send_telegram_alert(
+                session,
+                config["telegram_token"],
+                config["telegram_chat_id"],
+                msg,
+            )
+            if sent:
+                state["last_btc_m5_alert_ts"] = open_ts
+                save_state(state)
+                logger.info(
+                    "[BTC M5] Đã gửi cảnh báo Telegram! Biên độ: $%.1f | Thân: %+.1f$",
+                    candle_range,
+                    body_diff,
+                )
+            elif test_mode:
+                logger.info("[BTC M5] Nội dung cảnh báo mẫu:\n%s", msg)
+            return
+
+    logger.info(
+        "[BTC M5] Bình thường (chưa chạm ngưỡng $%.0f/nến 5m).",
+        BTC_M5_ALERT_THRESHOLD_USD,
+    )
 
 
 def compare_with_btc(
@@ -832,7 +927,6 @@ def fetch_okx_5m_klines(
     if not rows:
         return []
 
-    # OKX returns newest-first: [ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm]
     normalized: list[list[Any]] = []
     for r in reversed(rows):
         quote_vol = r[7] if len(r) > 7 else 0
@@ -848,7 +942,7 @@ def analyze_low_cap_5m(
     has_binance_fut: bool,
     has_okx_swap: bool,
 ) -> dict[str, Any] | None:
-    """Scan the 3 most recent closed 5m candles for >=8% move/range and >=2.0x volume."""
+    """Scan the 3 most recent closed 5m candles for early 1.5%-5.0% gain and >=2.0x volume."""
     klines: list[list[Any]] = []
     kline_source = ""
 
@@ -894,7 +988,6 @@ def analyze_low_cap_5m(
     if len(klines) < 22:
         return None
 
-    # Check up to 3 most recent closed candles: klines[-2], klines[-3], klines[-4]
     max_offsets = min(3, len(klines) - 21)
     for offset in range(1, max_offsets + 1):
         idx = -1 - offset
@@ -950,7 +1043,6 @@ def get_oi_change_5m(
     if not base_asset.startswith("1000"):
         fut_candidates.append(f"1000{symbol}")
 
-    # 1) Try Binance Futures openInterestHist (5m)
     for fut_sym in fut_candidates:
         try:
             resp = session.get(
@@ -978,7 +1070,6 @@ def get_oi_change_5m(
         except requests.RequestException:
             continue
 
-    # 2) Try OKX Public 5m Open Interest History
     try:
         resp = session.get(
             OKX_OI_VOL_HIST_URL,
@@ -1005,7 +1096,6 @@ def get_oi_change_5m(
     except requests.RequestException:
         pass
 
-    # 3) Fallback: Current OI (Binance/OKX) compared against state.json snapshot
     curr_info = fetch_open_interest_binance(session, symbol, base_asset, price)
     curr_oi = float(curr_info.get("open_interest_usd", 0) or 0)
     snapshots = state.setdefault("oi_snapshots", {})
@@ -1066,7 +1156,7 @@ def run_low_cap_scan_cycle(
     binance_spot_pairs: list[dict[str, str]],
     test_mode: bool = False,
 ) -> None:
-    """Secondary scan for $5M-$100M coins with Futures, >=8% 5m move/range, >=2x vol, and OI > 0%."""
+    """Secondary scan for $5M-$100M coins with Futures, 1.5%-5.0% 5m gain, >=2x vol, and OI > 0%."""
     low_cap_coins = {
         sym: meta
         for sym, meta in mcap_coins.items()
@@ -1261,7 +1351,10 @@ def run_scan_cycle(
     config: dict[str, Any],
     test_mode: bool = False,
 ) -> None:
-    """Run one full Market Cap -> Binance match -> Volume Spike scan cycle."""
+    """Run one full BTC M5 alert + Market Cap -> Binance match -> Volume Spike scan cycle."""
+    # 1. Kiểm tra ngay cảnh báo biến động mạnh BTC M5 (>= 200 USD)
+    check_btc_m5_alert(session, state, config, test_mode=test_mode)
+
     mcap_coins = get_market_cap_coins(session, state, config)
     if not mcap_coins:
         logger.error("Không có dữ liệu coin từ CoinGecko. Bỏ qua chu kỳ này.")
