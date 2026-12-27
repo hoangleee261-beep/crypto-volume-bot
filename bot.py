@@ -33,7 +33,8 @@ OKX_CANDLES_URL = "https://www.okx.com/api/v5/market/candles"
 OKX_OI_VOL_HIST_URL = "https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-volume"
 
 LOW_CAP_MIN_USD = 5_000_000.0
-LOW_CAP_MOVE_PCT = 8.0
+LOW_CAP_MIN_GAIN_PCT = 1.5
+LOW_CAP_MAX_GAIN_PCT = 5.0
 LOW_CAP_VOL_MULTIPLIER = 2.0
 
 STABLECOIN_SYMBOLS = {
@@ -918,7 +919,7 @@ def analyze_low_cap_5m(
         range_pct = (high_price - low_price) / open_price * 100.0
         ratio = quote_vol / avg_quote_vol
 
-        if (abs(pct_change) >= LOW_CAP_MOVE_PCT or range_pct >= LOW_CAP_MOVE_PCT) and ratio >= LOW_CAP_VOL_MULTIPLIER:
+        if LOW_CAP_MIN_GAIN_PCT <= pct_change <= LOW_CAP_MAX_GAIN_PCT and ratio >= LOW_CAP_VOL_MULTIPLIER:
             return {
                 "symbol": symbol,
                 "candle_ago": offset,
@@ -1033,7 +1034,6 @@ def build_low_cap_telegram_message(
     symbol = html.escape(coin["symbol"])
     pct = analysis["pct_change"]
     trend_emoji = "🟢" if pct >= 0 else "🔴"
-    direction_label = "🟢 BUMP" if pct >= 0 else "🔴 DUMP"
     sign = "+" if pct >= 0 else ""
     oi_chg = oi_info["oi_change_pct"]
     now_str = datetime.now(VN_TZ).strftime("%H:%M:%S %d/%m/%Y (UTC+7)")
@@ -1043,7 +1043,7 @@ def build_low_cap_telegram_message(
     binance_url = f"https://www.binance.com/en/trade/{base}_USDT"
 
     return (
-        f"🚨 <b>[LOW-CAP 5m] {direction_label} + OI TĂNG: #{symbol}</b>\n\n"
+        f"🚨 <b>[LOW-CAP 5m] CHỚM ĐẨY (+1.5%..+5.0%) + OI TĂNG: #{symbol}</b>\n\n"
         f"{trend_emoji} <b>Giá hiện tại:</b> {format_price(analysis['close_price'])} "
         f"(<b>{sign}{pct:.2f}%</b>)\n"
         f"📏 <b>Biên độ H-L (5m):</b> {analysis['range_pct']:.2f}% (nến -{analysis['candle_ago']})\n"
@@ -1179,7 +1179,7 @@ def run_low_cap_scan_cycle(
         time.sleep(config["request_delay_seconds"])
 
     logger.info(
-        "[LOW-CAP 5m] Hoàn tất: %d coin biến động >= 8%% + Vol >= 2.0x, %d cảnh báo đã gửi Telegram.",
+        "[LOW-CAP 5m] Hoàn tất: %d coin tăng sớm (1.5%%-5.0%%) + Vol >= 2.0x, %d cảnh báo đã gửi Telegram.",
         matched_vol_price,
         sent_count,
     )
