@@ -6963,6 +6963,11 @@
       }
     }
   },
-  "oi_snapshots": {},
+  "oi_snapshots": {
+    "BIGTIMEUSDT": {
+      "oi_usd": 600269.5217,
+      "ts": 1798332632.3872187
+    }
+  },
   "last_update_id": 0
 }
