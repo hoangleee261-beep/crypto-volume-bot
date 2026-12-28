@@ -1,0 +1,85 @@
+name: Run Crypto Volume Bot
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bot-state-lock
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Restore state.json from state branch
+        run: |
+          if git ls-remote --exit-code --heads origin state >/dev/null 2>&1; then
+            git fetch origin state:state
+            git checkout state -- state.json || true
+            git reset HEAD state.json || true
+          else
+            echo "Branch 'state' does not exist yet; starting with fresh state.json."
+          fi
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run bot scan (--once)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          COINGLASS_API_KEY: ${{ secrets.COINGLASS_API_KEY }}
+          BTC_MOVE_THRESHOLD_USD: "150"
+          BTC_MOVE_THRESHOLD_PCT: "0.2"
+        run: |
+          python bot.py --once
+
+      - name: Save state.json to state branch
+        if: always()
+        run: |
+          if [ ! -f state.json ]; then
+            echo "No state.json found, skipping save."
+            exit 0
+          fi
+
+          cp state.json /tmp/state.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin state >/dev/null 2>&1; then
+            git fetch origin state:refs/remotes/origin/state
+            git checkout -B state origin/state
+          else
+            git checkout --orphan state
+            git rm -rf . >/dev/null 2>&1 || true
+            rm -rf * .github .gitignore .env.example 2>/dev/null || true
+          fi
+
+          cp /tmp/state.json state.json
+          git add -f state.json
+
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update state.json [skip ci]"
+            git push origin state --force-with-lease
+          else
+            echo "No changes in state.json"
+          fi
