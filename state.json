@@ -7010,8 +7010,8 @@
       "ts": 1798578701.7184374
     },
     "APRUSDT": {
-      "oi_usd": 1495671.514,
-      "ts": 1798589261.9652603
+      "oi_usd": 1330473.1638,
+      "ts": 1798643341.4551916
     },
     "MAGICUSDT": {
       "oi_usd": 1805795.7509,
@@ -7060,13 +7060,17 @@
     "BLURUSDT": {
       "oi_usd": 432142.913,
       "ts": 1798640460.8749537
+    },
+    "POPCATUSDT": {
+      "oi_usd": 239555.274,
+      "ts": 1798643325.7021012
     }
   },
   "last_update_id": 0,
   "btc_m5_last_candle_ts": 0,
   "btc_ref_price": 48753.94,
   "btc_ref_ts": 1798465660.1308913,
-  "btc_m15_dom_last_closed_ts": 1798639200000,
+  "btc_m15_dom_last_closed_ts": 1798641900000,
   "btc_m15_dom_last_live_ts": 0,
   "btc_m15_dom_last_side": "NEUTRAL",
   "btc_m15_dom_last_live_side": "NEUTRAL"
