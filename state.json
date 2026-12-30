@@ -6990,8 +6990,8 @@
       "ts": 1798595941.4109037
     },
     "ACUUSDT": {
-      "oi_usd": 279555.4435,
-      "ts": 1798623529.8440635
+      "oi_usd": 1384810.1743,
+      "ts": 1798628832.7654529
     },
     "CTUSDT": {
       "oi_usd": 2345820.404,
@@ -7014,8 +7014,8 @@
       "ts": 1798589261.9652603
     },
     "MAGICUSDT": {
-      "oi_usd": 1249848.6527,
-      "ts": 1798598897.8025136
+      "oi_usd": 1805795.7509,
+      "ts": 1798628841.1410406
     },
     "CHIPUSDT": {
       "oi_usd": 1204366.856,
@@ -7044,13 +7044,17 @@
     "ARKMUSDT": {
       "oi_usd": 299127.0757,
       "ts": 1798618674.4483614
+    },
+    "BIOUSDT": {
+      "oi_usd": 847967.1348,
+      "ts": 1798628839.534868
     }
   },
   "last_update_id": 0,
   "btc_m5_last_candle_ts": 0,
   "btc_ref_price": 48753.94,
   "btc_ref_ts": 1798465660.1308913,
-  "btc_m15_dom_last_closed_ts": 1798624800000,
+  "btc_m15_dom_last_closed_ts": 1798627500000,
   "btc_m15_dom_last_live_ts": 0,
   "btc_m15_dom_last_side": "NEUTRAL",
   "btc_m15_dom_last_live_side": "NEUTRAL"
