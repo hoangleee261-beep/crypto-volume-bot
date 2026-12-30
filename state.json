@@ -7018,8 +7018,8 @@
       "ts": 1798628841.1410406
     },
     "CHIPUSDT": {
-      "oi_usd": 1204366.856,
-      "ts": 1798605400.2909489
+      "oi_usd": 1289012.216,
+      "ts": 1798637198.626952
     },
     "METISUSDT": {
       "oi_usd": 237155.5336,
@@ -7034,8 +7034,8 @@
       "ts": 1798608683.1227207
     },
     "KGENUSDT": {
-      "oi_usd": 257725.8016,
-      "ts": 1798633491.5144258
+      "oi_usd": 276725.0929,
+      "ts": 1798637217.1044836
     },
     "ZAMAUSDT": {
       "oi_usd": 2540646.1288,
@@ -7054,7 +7054,7 @@
   "btc_m5_last_candle_ts": 0,
   "btc_ref_price": 48753.94,
   "btc_ref_ts": 1798465660.1308913,
-  "btc_m15_dom_last_closed_ts": 1798632000000,
+  "btc_m15_dom_last_closed_ts": 1798635600000,
   "btc_m15_dom_last_live_ts": 0,
   "btc_m15_dom_last_side": "NEUTRAL",
   "btc_m15_dom_last_live_side": "NEUTRAL"
