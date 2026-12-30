@@ -6894,8 +6894,8 @@
       "ts": 1798468495.8896778
     },
     "ZILUSDT": {
-      "oi_usd": 787713.6877,
-      "ts": 1798471368.5918567
+      "oi_usd": 598453.2917,
+      "ts": 1798633489.9587202
     },
     "COREUSDT": {
       "oi_usd": 961615.2406,
@@ -7034,8 +7034,8 @@
       "ts": 1798608683.1227207
     },
     "KGENUSDT": {
-      "oi_usd": 280205.514,
-      "ts": 1798616374.4598086
+      "oi_usd": 257725.8016,
+      "ts": 1798633491.5144258
     },
     "ZAMAUSDT": {
       "oi_usd": 2540646.1288,
@@ -7054,8 +7054,8 @@
   "btc_m5_last_candle_ts": 0,
   "btc_ref_price": 48753.94,
   "btc_ref_ts": 1798465660.1308913,
-  "btc_m15_dom_last_closed_ts": 1798629300000,
+  "btc_m15_dom_last_closed_ts": 1798632000000,
   "btc_m15_dom_last_live_ts": 0,
-  "btc_m15_dom_last_side": "BUY",
+  "btc_m15_dom_last_side": "NEUTRAL",
   "btc_m15_dom_last_live_side": "NEUTRAL"
 }
