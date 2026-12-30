@@ -96,6 +96,11 @@ def load_config() -> dict[str, Any]:
         "btc_poll_seconds": int(os.getenv("BTC_POLL_SECONDS", "2")),
         "btc_move_threshold_usd": float(os.getenv("BTC_MOVE_THRESHOLD_USD", "50")),
         "btc_move_threshold_pct": float(os.getenv("BTC_MOVE_THRESHOLD_PCT", "0.06")),
+        # --- Cấu hình cảnh báo phe MUA / BÁN BTC khung M15 ---
+        "btc_m15_dom_threshold_pct": float(os.getenv("BTC_M15_DOM_THRESHOLD_PCT", "58")),
+        "btc_m15_dom_live_enabled": os.getenv("BTC_M15_DOM_LIVE_ENABLED", "true").strip().lower() == "true",
+        "btc_m15_dom_live_threshold_pct": float(os.getenv("BTC_M15_DOM_LIVE_THRESHOLD_PCT", "62")),
+        "btc_m15_dom_live_min_age_sec": int(os.getenv("BTC_M15_DOM_LIVE_MIN_AGE_SEC", "180")),
     }
 
 
@@ -109,6 +114,10 @@ def load_state() -> dict[str, Any]:
         "btc_m5_last_candle_ts": 0,
         "btc_ref_price": 0.0,
         "btc_ref_ts": 0.0,
+        "btc_m15_dom_last_closed_ts": 0,
+        "btc_m15_dom_last_live_ts": 0,
+        "btc_m15_dom_last_side": "NEUTRAL",
+        "btc_m15_dom_last_live_side": "NEUTRAL",
     }
     if not STATE_FILE.exists():
         return default_state
@@ -127,6 +136,10 @@ def load_state() -> dict[str, Any]:
         data.setdefault("btc_m5_last_candle_ts", 0)
         data.setdefault("btc_ref_price", 0.0)
         data.setdefault("btc_ref_ts", 0.0)
+        data.setdefault("btc_m15_dom_last_closed_ts", 0)
+        data.setdefault("btc_m15_dom_last_live_ts", 0)
+        data.setdefault("btc_m15_dom_last_side", "NEUTRAL")
+        data.setdefault("btc_m15_dom_last_live_side", "NEUTRAL")
         return data
     except (json.JSONDecodeError, OSError) as exc:
         logger.warning("Không đọc được state.json (%s), dùng state mặc định.", exc)
@@ -1489,6 +1502,293 @@ def btc_realtime_worker(state: dict[str, Any], config: dict[str, Any]) -> None:
         time.sleep(poll_interval)
 
 
+def fetch_futures_taker_ratio_15m(
+    session: requests.Session,
+    symbol: str = "BTCUSDT",
+) -> dict[str, float] | None:
+    """Fetch latest 15m Futures taker buy/sell ratio from Binance Futures Data API."""
+    try:
+        resp = session.get(
+            f"{BINANCE_FUTURES_BASE}/futures/data/takerlongshortRatio",
+            params={"symbol": symbol, "period": "15m", "limit": 2},
+            timeout=10,
+        )
+        resp.raise_for_status()
+        rows = resp.json()
+        if not isinstance(rows, list) or not rows:
+            return None
+        latest = rows[-1]
+        return {
+            "buySellRatio": float(latest.get("buySellRatio", 0) or 0),
+            "buyVol": float(latest.get("buyVol", 0) or 0),
+            "sellVol": float(latest.get("sellVol", 0) or 0),
+        }
+    except Exception:
+        return None
+
+
+def _parse_btc_m15_dominance_candle(kline: list[Any], threshold_pct: float) -> dict[str, Any] | None:
+    """Parse a Binance kline into active buyer/seller dominance metrics."""
+    open_ts = int(kline[0])
+    open_price = float(kline[1])
+    close_price = float(kline[4])
+    total_vol = float(kline[7])
+    buy_vol = float(kline[10])
+    if total_vol <= 0 or buy_vol <= 0:
+        return None
+
+    sell_vol = max(0.0, total_vol - buy_vol)
+    delta_usdt = buy_vol - sell_vol
+    buy_pct = (buy_vol / total_vol) * 100.0
+    sell_pct = 100.0 - buy_pct
+    candle_pct = ((close_price - open_price) / open_price * 100.0) if open_price > 0 else 0.0
+
+    if buy_pct >= threshold_pct:
+        side = "BUY"
+    elif sell_pct >= threshold_pct:
+        side = "SELL"
+    else:
+        side = "NEUTRAL"
+
+    return {
+        "open_ts": open_ts,
+        "open_price": open_price,
+        "close_price": close_price,
+        "candle_pct": candle_pct,
+        "total_vol": total_vol,
+        "buy_vol": buy_vol,
+        "sell_vol": sell_vol,
+        "delta_usdt": delta_usdt,
+        "buy_pct": buy_pct,
+        "sell_pct": sell_pct,
+        "side": side,
+    }
+
+
+def _build_btc_m15_dom_message(
+    metrics: dict[str, Any],
+    stage_label: str,
+    transition_label: str,
+    taker_ratio: dict[str, float] | None,
+    market_type: str,
+) -> str:
+    """Build HTML-formatted Telegram message for BTC M15 buyer/seller dominance."""
+    side = metrics["side"]
+    if side == "BUY":
+        title = "🟢 <b>[BTC M15] PHE MUA CHIẾM ƯU THẾ</b>"
+    else:
+        title = "🔴 <b>[BTC M15] PHE BÁN CHIẾM ƯU THẾ</b>"
+
+    delta = metrics["delta_usdt"]
+    delta_str = f"+${delta:,.0f}" if delta >= 0 else f"-${abs(delta):,.0f}"
+    now_str = datetime.now(VN_TZ).strftime("%H:%M:%S %d/%m/%Y (UTC+7)")
+
+    tv_symbol = "BINANCE:BTCUSDT.P" if market_type == "futures" else "BINANCE:BTCUSDT"
+    tv_url = f"https://www.tradingview.com/chart/?symbol={tv_symbol}"
+    binance_url = (
+        "https://www.binance.com/en/futures/BTCUSDT"
+        if market_type == "futures"
+        else "https://www.binance.com/en/trade/BTC_USDT"
+    )
+
+    ratio_line = ""
+    if taker_ratio is not None:
+        ratio_line = (
+            f"📊 <b>Futures Taker Buy/Sell Ratio:</b> {taker_ratio['buySellRatio']:.3f}\n"
+        )
+
+    return (
+        f"{title}\n"
+        f"<i>[{stage_label}] • {transition_label}</i>\n\n"
+        f"💵 <b>Giá hiện tại:</b> {format_price(metrics['close_price'])} "
+        f"(<b>{metrics['candle_pct']:+.2f}%</b>)\n"
+        f"🟢 <b>Mua chủ động:</b> ${metrics['buy_vol']:,.0f} (<b>{metrics['buy_pct']:.1f}%</b>)\n"
+        f"🔴 <b>Bán chủ động:</b> ${metrics['sell_vol']:,.0f} (<b>{metrics['sell_pct']:.1f}%</b>)\n"
+        f"⚖️ <b>Delta ròng:</b> <b>{delta_str}</b>\n"
+        f"{ratio_line}"
+        f"⏰ <b>Thời gian:</b> {now_str}\n\n"
+        f"🔗 <a href=\"{tv_url}\">Mở biểu đồ TradingView</a> | "
+        f"<a href=\"{binance_url}\">Giao dịch Binance</a>"
+    )
+
+
+def check_btc_m15_dominance_alert(
+    session: requests.Session,
+    state: dict[str, Any],
+    config: dict[str, Any],
+    test_mode: bool = False,
+) -> None:
+    """Check BTCUSDT M15 closed & live candles for buyer/seller dominance."""
+    if config["market_type"] == "futures":
+        try:
+            klines = request_json_with_retry(
+                session,
+                f"{BINANCE_FUTURES_BASE}/fapi/v1/klines",
+                params={"symbol": "BTCUSDT", "interval": "15m", "limit": 3},
+                timeout=12,
+                max_retries=2,
+            )
+        except Exception as exc:
+            logger.warning("[BTC M15 DOM] Không lấy được nến Futures M15: %s", exc)
+            return
+    else:
+        try:
+            klines = request_json_with_retry(
+                session,
+                f"{BINANCE_SPOT_BASE}/api/v3/klines",
+                params={"symbol": "BTCUSDT", "interval": "15m", "limit": 3},
+                timeout=12,
+                max_retries=2,
+            )
+        except Exception:
+            try:
+                klines = request_json_with_retry(
+                    session,
+                    f"{BINANCE_SPOT_FALLBACK}/api/v3/klines",
+                    params={"symbol": "BTCUSDT", "interval": "15m", "limit": 3},
+                    timeout=12,
+                    max_retries=2,
+                )
+            except Exception as exc:
+                logger.warning("[BTC M15 DOM] Không lấy được nến Spot M15: %s", exc)
+                return
+
+    if not isinstance(klines, list) or len(klines) < 2:
+        return
+
+    taker_ratio = fetch_futures_taker_ratio_15m(session, "BTCUSDT")
+    ratio_str = f"{taker_ratio['buySellRatio']:.3f}" if taker_ratio else "N/A"
+
+    # 1) Evaluate just-closed candle klines[-2]
+    closed_metrics = _parse_btc_m15_dominance_candle(
+        klines[-2], config["btc_m15_dom_threshold_pct"]
+    )
+    if closed_metrics:
+        logger.info(
+            "[BTC M15 DOM] Nến đóng: Mua %.1f%% | Bán %.1f%% | Delta %s USDT | Ratio %s | Side %s",
+            closed_metrics["buy_pct"],
+            closed_metrics["sell_pct"],
+            f"{closed_metrics['delta_usdt']:+,.0f}",
+            ratio_str,
+            closed_metrics["side"],
+        )
+        with STATE_LOCK:
+            last_closed_ts = int(state.get("btc_m15_dom_last_closed_ts", 0) or 0)
+            last_side = str(state.get("btc_m15_dom_last_side", "NEUTRAL"))
+
+        if closed_metrics["open_ts"] != last_closed_ts:
+            side = closed_metrics["side"]
+            if side in ("BUY", "SELL"):
+                if last_side != "NEUTRAL" and side != last_side:
+                    transition_label = (
+                        "🔄 ĐẢO CHIỀU TỪ BÁN → MUA"
+                        if side == "BUY"
+                        else "🔄 ĐẢO CHIỀU TỪ MUA → BÁN"
+                    )
+                else:
+                    transition_label = "➡️ TIẾP DIỄN"
+
+                msg = _build_btc_m15_dom_message(
+                    closed_metrics,
+                    "Nến vừa đóng",
+                    transition_label,
+                    taker_ratio,
+                    config["market_type"],
+                )
+                sent = send_telegram_alert(
+                    session,
+                    config["telegram_token"],
+                    config["telegram_chat_id"],
+                    msg,
+                )
+                if sent:
+                    logger.info("[BTC M15 DOM] Đã gửi cảnh báo nến đóng (%s | %s).", side, transition_label)
+                elif test_mode:
+                    logger.info("[BTC M15 DOM] Mẫu cảnh báo nến đóng:\n%s", msg)
+
+            with STATE_LOCK:
+                state["btc_m15_dom_last_closed_ts"] = closed_metrics["open_ts"]
+                state["btc_m15_dom_last_side"] = side
+            save_state(state)
+
+    # 2) Evaluate live forming candle klines[-1]
+    if not config["btc_m15_dom_live_enabled"]:
+        return
+
+    live_metrics = _parse_btc_m15_dominance_candle(
+        klines[-1], config["btc_m15_dom_live_threshold_pct"]
+    )
+    if not live_metrics:
+        return
+
+    candle_age_sec = (time.time() * 1000.0 - live_metrics["open_ts"]) / 1000.0
+    logger.info(
+        "[BTC M15 DOM] Nến chạy (%.0fs): Mua %.1f%% | Bán %.1f%% | Delta %s USDT | Ratio %s | Side %s",
+        candle_age_sec,
+        live_metrics["buy_pct"],
+        live_metrics["sell_pct"],
+        f"{live_metrics['delta_usdt']:+,.0f}",
+        ratio_str,
+        live_metrics["side"],
+    )
+    if candle_age_sec < config["btc_m15_dom_live_min_age_sec"]:
+        return
+
+    side = live_metrics["side"]
+    if side not in ("BUY", "SELL"):
+        return
+
+    with STATE_LOCK:
+        last_live_ts = int(state.get("btc_m15_dom_last_live_ts", 0) or 0)
+        last_live_side = str(state.get("btc_m15_dom_last_live_side", "NEUTRAL"))
+        last_side = str(state.get("btc_m15_dom_last_side", "NEUTRAL"))
+
+    if live_metrics["open_ts"] != last_live_ts or side != last_live_side:
+        if last_side != "NEUTRAL" and side != last_side:
+            transition_label = (
+                "🔄 ĐẢO CHIỀU TỪ BÁN → MUA"
+                if side == "BUY"
+                else "🔄 ĐẢO CHIỀU TỪ MUA → BÁN"
+            )
+        else:
+            transition_label = "➡️ TIẾP DIỄN"
+
+        msg = _build_btc_m15_dom_message(
+            live_metrics,
+            "Cảnh báo sớm - nến đang chạy",
+            transition_label,
+            taker_ratio,
+            config["market_type"],
+        )
+        sent = send_telegram_alert(
+            session,
+            config["telegram_token"],
+            config["telegram_chat_id"],
+            msg,
+        )
+        if sent:
+            with STATE_LOCK:
+                state["btc_m15_dom_last_live_ts"] = live_metrics["open_ts"]
+                state["btc_m15_dom_last_live_side"] = side
+                state["btc_m15_dom_last_side"] = side
+            save_state(state)
+            logger.info("[BTC M15 DOM] Đã gửi cảnh báo sớm (%s | %s).", side, transition_label)
+        elif test_mode:
+            logger.info("[BTC M15 DOM] Mẫu cảnh báo sớm:\n%s", msg)
+
+
+def btc_m15_dominance_worker(state: dict[str, Any], config: dict[str, Any]) -> None:
+    """Dedicated background thread checking BTC M15 buyer/seller dominance every 30s."""
+    dom_session = create_http_session()
+    logger.info("[BTC M15 DOM] Luồng nền đã khởi động (kiểm tra mỗi 30s).")
+    while True:
+        try:
+            check_btc_m15_dominance_alert(dom_session, state, config, test_mode=False)
+        except Exception as exc:
+            logger.warning("[BTC M15 DOM] Lỗi luồng nền: %s", exc)
+        time.sleep(30)
+
+
 def run_scan_cycle(
     session: requests.Session,
     state: dict[str, Any],
@@ -1531,6 +1831,7 @@ def run_scan_cycle(
 
     check_btc_m5_alert(session, state, config, test_mode=test_mode)
     check_btc_realtime_alert(session, state, config, test_mode=test_mode)
+    check_btc_m15_dominance_alert(session, state, config, test_mode=test_mode)
 
     if test_mode and matched_coins:
         preview = ", ".join(
@@ -1713,6 +2014,9 @@ def main() -> None:
 
     btc_thread = threading.Thread(target=btc_realtime_worker, args=(state, config), daemon=True)
     btc_thread.start()
+
+    btc_dom_thread = threading.Thread(target=btc_m15_dominance_worker, args=(state, config), daemon=True)
+    btc_dom_thread.start()
 
     while True:
         start_ts = time.time()
