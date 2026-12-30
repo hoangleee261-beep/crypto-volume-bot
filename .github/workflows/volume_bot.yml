@@ -48,8 +48,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           COINGLASS_API_KEY: ${{ secrets.COINGLASS_API_KEY }}
-          BTC_MOVE_THRESHOLD_USD: "50"
-          BTC_MOVE_THRESHOLD_PCT: "0.06"
+          BTC_M5_ALERT_THRESHOLD_USD: "250"
         run: |
           python bot.py --once
 

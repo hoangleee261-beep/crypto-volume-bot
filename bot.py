@@ -92,10 +92,8 @@ def load_config() -> dict[str, Any]:
         "check_interval_seconds": int(os.getenv("CHECK_INTERVAL_SECONDS", "300")),
         "cooldown_minutes": float(os.getenv("COOLDOWN_MINUTES", "60")),
         "request_delay_seconds": float(os.getenv("REQUEST_DELAY_SECONDS", "0.1")),
-        # --- Cấu hình cảnh báo BTC tức thời (real-time, không cố định khung nến) ---
-        "btc_poll_seconds": int(os.getenv("BTC_POLL_SECONDS", "2")),
-        "btc_move_threshold_usd": float(os.getenv("BTC_MOVE_THRESHOLD_USD", "50")),
-        "btc_move_threshold_pct": float(os.getenv("BTC_MOVE_THRESHOLD_PCT", "0.06")),
+        # --- Cấu hình cảnh báo BTC khung M5 (ngưỡng USD thuần) ---
+        "btc_m5_alert_threshold_usd": float(os.getenv("BTC_M5_ALERT_THRESHOLD_USD", "250")),
         # --- Cấu hình cảnh báo phe MUA / BÁN BTC khung M15 ---
         "btc_m15_dom_threshold_pct": float(os.getenv("BTC_M15_DOM_THRESHOLD_PCT", "58")),
         "btc_m15_dom_live_enabled": os.getenv("BTC_M15_DOM_LIVE_ENABLED", "true").strip().lower() == "true",
@@ -112,8 +110,6 @@ def load_state() -> dict[str, Any]:
         "oi_snapshots": {},
         "last_update_id": 0,
         "btc_m5_last_candle_ts": 0,
-        "btc_ref_price": 0.0,
-        "btc_ref_ts": 0.0,
         "btc_m15_dom_last_closed_ts": 0,
         "btc_m15_dom_last_live_ts": 0,
         "btc_m15_dom_last_side": "NEUTRAL",
@@ -134,8 +130,6 @@ def load_state() -> dict[str, Any]:
         data.setdefault("oi_snapshots", {})
         data.setdefault("last_update_id", 0)
         data.setdefault("btc_m5_last_candle_ts", 0)
-        data.setdefault("btc_ref_price", 0.0)
-        data.setdefault("btc_ref_ts", 0.0)
         data.setdefault("btc_m15_dom_last_closed_ts", 0)
         data.setdefault("btc_m15_dom_last_live_ts", 0)
         data.setdefault("btc_m15_dom_last_side", "NEUTRAL")
@@ -1291,7 +1285,8 @@ def check_btc_m5_alert(
     config: dict[str, Any],
     test_mode: bool = False,
 ) -> None:
-    """Alert Telegram when BTCUSDT 5m candle moves >= $200 (H-L range or |O-C|)."""
+    """Alert Telegram when BTCUSDT 5m candle moves >= btc_m5_alert_threshold_usd (H-L range or |O-C|)."""
+    threshold_usd = float(config.get("btc_m5_alert_threshold_usd", 250.0))
     if config["market_type"] == "futures":
         url = f"{BINANCE_FUTURES_BASE}/fapi/v1/klines"
     else:
@@ -1318,10 +1313,11 @@ def check_btc_m5_alert(
     latest_low = float(klines[-1][3])
     latest_close = float(klines[-1][4])
     logger.info(
-        "[BTC M5] Giá: %s | Nến hiện tại H-L: $%.2f | O-C: %+.2f USD",
+        "[BTC M5] Giá: %s | Nến hiện tại H-L: $%.2f | O-C: %+.2f USD (Ngưỡng: >= $%.0f)",
         format_price(latest_close),
         abs(latest_high - latest_low),
         latest_close - latest_open,
+        threshold_usd,
     )
 
     triggered: dict[str, Any] | None = None
@@ -1333,7 +1329,7 @@ def check_btc_m5_alert(
         close_p = float(c[4])
         hl_range = abs(high_p - low_p)
         oc_diff = close_p - open_p
-        if hl_range >= BTC_M5_THRESHOLD_USD or abs(oc_diff) >= BTC_M5_THRESHOLD_USD:
+        if hl_range >= threshold_usd or abs(oc_diff) >= threshold_usd:
             triggered = {
                 "label": label,
                 "open_ts": open_ts,
@@ -1349,10 +1345,14 @@ def check_btc_m5_alert(
     if not triggered:
         return
 
-    last_candle_ts = int(state.get("btc_m5_last_candle_ts", 0) or 0)
-    last_sent_ts = float(state.get("cooldowns", {}).get("BTC_M5", 0) or 0)
+    with STATE_LOCK:
+        last_candle_ts = int(state.get("btc_m5_last_candle_ts", 0) or 0)
+        last_sent_ts = float(state.get("cooldowns", {}).get("BTC_M5", 0) or 0)
     if triggered["open_ts"] == last_candle_ts or (time.time() - last_sent_ts) < BTC_M5_COOLDOWN_SECONDS:
-        logger.info("[BTC M5] Đạt ngưỡng $200 nhưng đang trong cooldown / đã báo cây nến này — bỏ qua.")
+        logger.info(
+            "[BTC M5] Đạt ngưỡng >= $%.0f nhưng đang trong cooldown / đã báo cây nến này — bỏ qua.",
+            threshold_usd,
+        )
         return
 
     oc_diff = triggered["oc_diff"]
@@ -1371,6 +1371,7 @@ def check_btc_m5_alert(
         f"📊 <b>Chênh lệch (O → C):</b> <b>{diff_str}</b> ({pct_change:+.2f}%)\n"
         f"📏 <b>Biên độ (H - L):</b> ${triggered['hl_range']:,.2f} "
         f"({format_price(triggered['low_p'])} → {format_price(triggered['high_p'])})\n"
+        f"🎯 <b>Ngưỡng cảnh báo:</b> >= ${threshold_usd:,.0f}\n"
         f"🕯️ <b>Nến M5:</b> {triggered['label']}\n"
         f"⏰ <b>Thời gian:</b> {now_str}\n\n"
         f"🔗 <a href=\"{tv_url}\">Mở biểu đồ BTCUSDT TradingView</a>"
@@ -1383,123 +1384,13 @@ def check_btc_m5_alert(
         msg,
     )
     if sent:
-        state["btc_m5_last_candle_ts"] = triggered["open_ts"]
-        state.setdefault("cooldowns", {})["BTC_M5"] = time.time()
+        with STATE_LOCK:
+            state["btc_m5_last_candle_ts"] = triggered["open_ts"]
+            state.setdefault("cooldowns", {})["BTC_M5"] = time.time()
         save_state(state)
-        logger.info("[BTC M5] Đã gửi cảnh báo Telegram (%s | %s).", direction_label, diff_str)
+        logger.info("[BTC M5] Đã gửi cảnh báo Telegram (%s | %s | Ngưỡng >= $%.0f).", direction_label, diff_str, threshold_usd)
     elif test_mode:
         logger.info("[BTC M5] Nội dung cảnh báo mẫu:\n%s", msg)
-
-
-def fetch_btc_realtime_price(
-    session: requests.Session,
-    market_type: str,
-) -> float | None:
-    """Fetch latest BTCUSDT price with fallback across Spot Vision, Spot API, and Futures."""
-    if market_type == "futures":
-        urls = [
-            f"{BINANCE_FUTURES_BASE}/fapi/v1/ticker/price",
-            f"{BINANCE_SPOT_BASE}/api/v3/ticker/price",
-            f"{BINANCE_SPOT_FALLBACK}/api/v3/ticker/price",
-        ]
-    else:
-        urls = [
-            f"{BINANCE_SPOT_BASE}/api/v3/ticker/price",
-            f"{BINANCE_SPOT_FALLBACK}/api/v3/ticker/price",
-            f"{BINANCE_FUTURES_BASE}/fapi/v1/ticker/price",
-        ]
-
-    for url in urls:
-        try:
-            resp = session.get(url, params={"symbol": "BTCUSDT"}, timeout=6)
-            resp.raise_for_status()
-            return float(resp.json()["price"])
-        except Exception:
-            continue
-    return None
-
-
-def check_btc_realtime_alert(
-    session: requests.Session,
-    state: dict[str, Any],
-    config: dict[str, Any],
-    test_mode: bool = False,
-) -> None:
-    """Alert Telegram when BTCUSDT moves >= threshold USD or % relative to btc_ref_price."""
-    curr_price = fetch_btc_realtime_price(session, config["market_type"])
-    if curr_price is None:
-        logger.warning("[BTC REALTIME] Không lấy được giá BTCUSDT từ các endpoint Binance.")
-        return
-
-    with STATE_LOCK:
-        ref_price = float(state.get("btc_ref_price", 0.0) or 0.0)
-        ref_ts = float(state.get("btc_ref_ts", 0.0) or 0.0)
-        if ref_price <= 0:
-            state["btc_ref_price"] = curr_price
-            state["btc_ref_ts"] = time.time()
-            need_init_save = True
-        else:
-            need_init_save = False
-
-    if need_init_save:
-        save_state(state)
-        logger.info("[BTC REALTIME] Khởi tạo giá tham chiếu: %s", format_price(curr_price))
-        return
-
-    diff_usd = curr_price - ref_price
-    abs_diff_usd = abs(diff_usd)
-    diff_pct = (diff_usd / ref_price) * 100.0
-    abs_diff_pct = abs(diff_pct)
-
-    if abs_diff_usd < config["btc_move_threshold_usd"] and abs_diff_pct < config["btc_move_threshold_pct"]:
-        return
-
-    direction_label = "🟢 TĂNG" if diff_usd >= 0 else "🔴 GIẢM"
-    diff_sign = "+" if diff_usd >= 0 else "-"
-    diff_str = f"{diff_sign}${abs_diff_usd:,.2f}"
-    elapsed_sec = int(max(0, time.time() - ref_ts)) if ref_ts > 0 else 0
-    now_str = datetime.now(VN_TZ).strftime("%H:%M:%S %d/%m/%Y (UTC+7)")
-
-    tv_symbol = "BINANCE:BTCUSDT.P" if config["market_type"] == "futures" else "BINANCE:BTCUSDT"
-    tv_url = f"https://www.tradingview.com/chart/?symbol={tv_symbol}"
-
-    msg = (
-        f"⚡ <b>CẢNH BÁO BTC TỨC THỜI ({direction_label})</b>\n\n"
-        f"💵 <b>Giá hiện tại:</b> {format_price(curr_price)}\n"
-        f"📌 <b>Giá tham chiếu:</b> {format_price(ref_price)}\n"
-        f"📊 <b>Biến động:</b> <b>{diff_str}</b> (<b>{diff_pct:+.2f}%</b>)\n"
-        f"⏱️ <b>Khoảng thời gian:</b> {elapsed_sec}s\n"
-        f"⏰ <b>Thời gian:</b> {now_str}\n\n"
-        f"🔗 <a href=\"{tv_url}\">Mở biểu đồ BTCUSDT TradingView</a>"
-    )
-
-    sent = send_telegram_alert(
-        session,
-        config["telegram_token"],
-        config["telegram_chat_id"],
-        msg,
-    )
-    if sent:
-        with STATE_LOCK:
-            state["btc_ref_price"] = curr_price
-            state["btc_ref_ts"] = time.time()
-        save_state(state)
-        logger.info("[BTC REALTIME] Đã gửi cảnh báo Telegram (%s | %s | %+.2f%%).", direction_label, diff_str, diff_pct)
-    elif test_mode:
-        logger.info("[BTC REALTIME] Nội dung cảnh báo mẫu:\n%s", msg)
-
-
-def btc_realtime_worker(state: dict[str, Any], config: dict[str, Any]) -> None:
-    """Dedicated background thread polling BTCUSDT every btc_poll_seconds without blocking."""
-    btc_session = create_http_session()
-    poll_interval = max(1, int(config["btc_poll_seconds"]))
-    logger.info("[BTC REALTIME] Luồng nền đã khởi động (kiểm tra mỗi %ds).", poll_interval)
-    while True:
-        try:
-            check_btc_realtime_alert(btc_session, state, config, test_mode=False)
-        except Exception as exc:
-            logger.warning("[BTC REALTIME] Lỗi luồng nền: %s", exc)
-        time.sleep(poll_interval)
 
 
 def fetch_futures_taker_ratio_15m(
@@ -1830,7 +1721,6 @@ def run_scan_cycle(
     # handle_telegram_commands(session, state, config, len(matched_coins), btc_benchmark)
 
     check_btc_m5_alert(session, state, config, test_mode=test_mode)
-    check_btc_realtime_alert(session, state, config, test_mode=test_mode)
     check_btc_m15_dominance_alert(session, state, config, test_mode=test_mode)
 
     if test_mode and matched_coins:
@@ -1996,24 +1886,6 @@ def main() -> None:
     if args.once:
         run_scan_cycle(session, state, config, test_mode=True)
         return
-
-    btc_start_price = fetch_btc_realtime_price(session, config["market_type"])
-    if btc_start_price is not None:
-        with STATE_LOCK:
-            if float(state.get("btc_ref_price", 0.0) or 0.0) <= 0:
-                state["btc_ref_price"] = btc_start_price
-                state["btc_ref_ts"] = time.time()
-        save_state(state)
-        startup_msg = (
-            f"✅ <b>Bot đang canh BTC tức thời:</b> mốc {format_price(btc_start_price)} | "
-            f"ngưỡng ±${config['btc_move_threshold_usd']:g} hoặc ±{config['btc_move_threshold_pct']:g}% "
-            f"(mỗi {config['btc_poll_seconds']}s)"
-        )
-        if send_telegram_alert(session, config["telegram_token"], config["telegram_chat_id"], startup_msg):
-            logger.info("Đã gửi tin nhắn xác nhận khởi động về Telegram.")
-
-    btc_thread = threading.Thread(target=btc_realtime_worker, args=(state, config), daemon=True)
-    btc_thread.start()
 
     btc_dom_thread = threading.Thread(target=btc_m15_dominance_worker, args=(state, config), daemon=True)
     btc_dom_thread.start()
