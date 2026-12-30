@@ -7022,8 +7022,8 @@
       "ts": 1798618663.954679
     },
     "ARKMUSDT": {
-      "oi_usd": 353876.0725,
-      "ts": 1798663902.9418616
+      "oi_usd": 373218.1431,
+      "ts": 1798665968.8621514
     },
     "BIOUSDT": {
       "oi_usd": 964212.2028,
@@ -7052,14 +7052,18 @@
     "GRVTUSDT": {
       "oi_usd": 2114888.1325,
       "ts": 1798655395.4147384
+    },
+    "ONTUSDT": {
+      "oi_usd": 334739.4562,
+      "ts": 1798665975.5123007
     }
   },
   "last_update_id": 0,
   "btc_m5_last_candle_ts": 0,
   "btc_ref_price": 48753.94,
   "btc_ref_ts": 1798465660.1308913,
-  "btc_m15_dom_last_closed_ts": 1798662600000,
+  "btc_m15_dom_last_closed_ts": 1798664400000,
   "btc_m15_dom_last_live_ts": 0,
-  "btc_m15_dom_last_side": "NEUTRAL",
+  "btc_m15_dom_last_side": "BUY",
   "btc_m15_dom_last_live_side": "NEUTRAL"
 }
