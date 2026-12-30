@@ -6990,8 +6990,8 @@
       "ts": 1798595941.4109037
     },
     "ACUUSDT": {
-      "oi_usd": 131422.9136,
-      "ts": 1798598891.7398124
+      "oi_usd": 178914.0725,
+      "ts": 1798619929.6973057
     },
     "CTUSDT": {
       "oi_usd": 2345820.404,
@@ -7049,5 +7049,9 @@
   "last_update_id": 0,
   "btc_m5_last_candle_ts": 0,
   "btc_ref_price": 48753.94,
-  "btc_ref_ts": 1798465660.1308913
+  "btc_ref_ts": 1798465660.1308913,
+  "btc_m15_dom_last_closed_ts": 1798618500000,
+  "btc_m15_dom_last_live_ts": 0,
+  "btc_m15_dom_last_side": "NEUTRAL",
+  "btc_m15_dom_last_live_side": "NEUTRAL"
 }
