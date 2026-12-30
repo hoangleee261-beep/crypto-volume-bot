@@ -7046,15 +7046,27 @@
       "ts": 1798618674.4483614
     },
     "BIOUSDT": {
-      "oi_usd": 847967.1348,
-      "ts": 1798628839.534868
+      "oi_usd": 964212.2028,
+      "ts": 1798640439.3965955
+    },
+    "EIGENUSDT": {
+      "oi_usd": 803459.1779,
+      "ts": 1798640425.9660954
+    },
+    "0GUSDT": {
+      "oi_usd": 478918.1586,
+      "ts": 1798640436.5884788
+    },
+    "BLURUSDT": {
+      "oi_usd": 432142.913,
+      "ts": 1798640460.8749537
     }
   },
   "last_update_id": 0,
   "btc_m5_last_candle_ts": 0,
   "btc_ref_price": 48753.94,
   "btc_ref_ts": 1798465660.1308913,
-  "btc_m15_dom_last_closed_ts": 1798635600000,
+  "btc_m15_dom_last_closed_ts": 1798639200000,
   "btc_m15_dom_last_live_ts": 0,
   "btc_m15_dom_last_side": "NEUTRAL",
   "btc_m15_dom_last_live_side": "NEUTRAL"
