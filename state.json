@@ -6902,8 +6902,8 @@
       "ts": 1798552879.3976562
     },
     "HUSDT": {
-      "oi_usd": 631333.506,
-      "ts": 1798620925.0203216
+      "oi_usd": 651614.3369,
+      "ts": 1798631109.9825263
     },
     "LQTYUSDT": {
       "oi_usd": 131979.5136,
@@ -7054,8 +7054,8 @@
   "btc_m5_last_candle_ts": 0,
   "btc_ref_price": 48753.94,
   "btc_ref_ts": 1798465660.1308913,
-  "btc_m15_dom_last_closed_ts": 1798627500000,
+  "btc_m15_dom_last_closed_ts": 1798629300000,
   "btc_m15_dom_last_live_ts": 0,
-  "btc_m15_dom_last_side": "NEUTRAL",
+  "btc_m15_dom_last_side": "BUY",
   "btc_m15_dom_last_live_side": "NEUTRAL"
 }
