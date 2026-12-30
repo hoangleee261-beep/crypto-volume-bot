@@ -1,4 +1,4 @@
-name: Run Crypto Volume Bot
+name: Crypto Volume Spike Bot
 
 on:
   schedule:
