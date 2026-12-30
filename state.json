@@ -6918,8 +6918,8 @@
       "ts": 1798515297.6972342
     },
     "JELLYJELLYUSDT": {
-      "oi_usd": 1010248.43,
-      "ts": 1798626314.1442897
+      "oi_usd": 1092179.852,
+      "ts": 1798653344.7990217
     },
     "SPACEUSDT": {
       "oi_usd": 1069129.4124,
@@ -7010,8 +7010,8 @@
       "ts": 1798608679.0632887
     },
     "BEATUSDT": {
-      "oi_usd": 1795560.9264,
-      "ts": 1798608683.1227207
+      "oi_usd": 2331211.4903,
+      "ts": 1798653352.2862067
     },
     "KGENUSDT": {
       "oi_usd": 276725.0929,
@@ -7050,7 +7050,7 @@
   "btc_m5_last_candle_ts": 0,
   "btc_ref_price": 48753.94,
   "btc_ref_ts": 1798465660.1308913,
-  "btc_m15_dom_last_closed_ts": 1798650000000,
+  "btc_m15_dom_last_closed_ts": 1798651800000,
   "btc_m15_dom_last_live_ts": 0,
   "btc_m15_dom_last_side": "NEUTRAL",
   "btc_m15_dom_last_live_side": "NEUTRAL"
