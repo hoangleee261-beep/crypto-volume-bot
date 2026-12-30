@@ -6906,8 +6906,8 @@
       "ts": 1798558617.0523727
     },
     "UPUSDT": {
-      "oi_usd": 327173.8911,
-      "ts": 1798618702.8438663
+      "oi_usd": 317485.505,
+      "ts": 1798672616.2193859
     },
     "HUMAUSDT": {
       "oi_usd": 962438.0182,
@@ -6970,8 +6970,8 @@
       "ts": 1798661551.8028932
     },
     "ACUUSDT": {
-      "oi_usd": 1384810.1743,
-      "ts": 1798628832.7654529
+      "oi_usd": 1101201.0028,
+      "ts": 1798672589.0295787
     },
     "CTUSDT": {
       "oi_usd": 2345820.404,
@@ -7056,14 +7056,18 @@
     "ONTUSDT": {
       "oi_usd": 334739.4562,
       "ts": 1798665975.5123007
+    },
+    "AIUSDT": {
+      "oi_usd": 348101.253,
+      "ts": 1798672599.7666113
     }
   },
   "last_update_id": 0,
   "btc_m5_last_candle_ts": 0,
   "btc_ref_price": 48753.94,
   "btc_ref_ts": 1798465660.1308913,
-  "btc_m15_dom_last_closed_ts": 1798668900000,
+  "btc_m15_dom_last_closed_ts": 1798671600000,
   "btc_m15_dom_last_live_ts": 0,
-  "btc_m15_dom_last_side": "SELL",
+  "btc_m15_dom_last_side": "BUY",
   "btc_m15_dom_last_live_side": "NEUTRAL"
 }
