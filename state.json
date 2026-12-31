@@ -7121,8 +7121,8 @@
       "ts": 1798643325.7021012
     },
     "ENJUSDT": {
-      "oi_usd": 713142.8811,
-      "ts": 1798689163.2066483
+      "oi_usd": 786269.5101,
+      "ts": 1798695247.712999
     },
     "GRVTUSDT": {
       "oi_usd": 2114888.1325,
@@ -7137,8 +7137,8 @@
       "ts": 1798672599.7666113
     },
     "CNPYUSDT": {
-      "oi_usd": 683288.23,
-      "ts": 1798692116.4064512
+      "oi_usd": 989229.8655,
+      "ts": 1798695285.289794
     },
     "TURBOUSDT": {
       "oi_usd": 438773.295,
@@ -7149,8 +7149,8 @@
   "btc_m5_last_candle_ts": 0,
   "btc_ref_price": 48753.94,
   "btc_ref_ts": 1798465660.1308913,
-  "btc_m15_dom_last_closed_ts": 1798690500000,
+  "btc_m15_dom_last_closed_ts": 1798694100000,
   "btc_m15_dom_last_live_ts": 0,
-  "btc_m15_dom_last_side": "NEUTRAL",
+  "btc_m15_dom_last_side": "SELL",
   "btc_m15_dom_last_live_side": "NEUTRAL"
 }
